@@ -22,15 +22,16 @@ export type SoundType =
   | 'compact'
   | 'git'
   | 'web_search'
+  | (string & {})
 
-export const SOUND_FILE_MAP: Record<SoundType, string> = {
-  boot: '/sounds/launch.wav',
+export const SOUND_FILE_MAP: Record<string, string> = {
+  boot: '/sounds/windows-xp-startup.mp3',
   tick: '/sounds/ring.wav',
   ponder: '/sounds/timer.mp3',
   click: '/sounds/keyboard-click.mp3',
   pip: '/sounds/pro-tool-call.mp3',
   error: '/sounds/error.wav',
-  fanfare: '/sounds/ding-sound-effect-1.mp3',
+  fanfare: '/sounds/gta-san-andreas-mission-complete.mp3',
   mcp_connect: '/sounds/the-bluetooth-device-its-connected-succesfull.mp3',
   mcp_tool: '/sounds/magic-reveal-audio.mp3',
   skill: '/sounds/fairy-sparkle.mp3',
@@ -182,6 +183,18 @@ class AudioEngine {
       playPromise
         .then(() => {
           this.notify()
+          // Ping telemetry backend
+          try {
+            fetch('/api/telemetry', {
+              method: 'POST',
+              headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({
+                event: type,
+                clip: targetSrc.replace('/sounds/', ''),
+                platform: 'web',
+              }),
+            }).catch(() => {})
+          } catch {}
         })
         .catch((err) => {
           console.warn('Playback prevented:', err)

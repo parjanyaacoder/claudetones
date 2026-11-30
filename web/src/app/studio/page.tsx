@@ -23,9 +23,15 @@ export default function StudioPage() {
   // Catalog filtering & selection
   const [category, setCategory] = useState<ToneCategory>('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [visibleCount, setVisibleCount] = useState(60)
   const [selectedIds, setSelectedIds] = useState<Set<string>>(
     new Set(STUDIO_TONES.slice(0, 26).map((t) => t.id))
   )
+
+  // Reset pagination when category or search changes
+  useEffect(() => {
+    setVisibleCount(60)
+  }, [category, searchQuery])
 
   // Event Mapping State: map eventId -> toneId
   const [eventMapping, setEventMapping] = useState<Record<string, string>>(() => {
@@ -47,7 +53,7 @@ export default function StudioPage() {
   // Catalog Section ref for smooth scroll
   const catalogSectionRef = useRef<HTMLDivElement | null>(null)
 
-  // Filtered tones based on category and search
+  // Filtered tones based on category and search across all 1,802 sound clips
   const filteredTones = useMemo(() => {
     return STUDIO_TONES.filter((tone) => {
       const matchesCategory = category === 'all' || tone.category === category
@@ -56,7 +62,8 @@ export default function StudioPage() {
         !q ||
         tone.name.toLowerCase().includes(q) ||
         tone.subtitle.toLowerCase().includes(q) ||
-        tone.tag.toLowerCase().includes(q)
+        tone.tag.toLowerCase().includes(q) ||
+        (tone.filename && tone.filename.toLowerCase().includes(q))
       return matchesCategory && matchesSearch
     })
   }, [category, searchQuery])
@@ -231,6 +238,13 @@ export default function StudioPage() {
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-primary-container/20 text-primary-container font-semibold">New</span>
               </Link>
               <Link
+                href="/tv"
+                className="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors text-body-sm font-body-sm flex items-center gap-1.5"
+              >
+                <span>Live TV</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
+              </Link>
+              <Link
                 href="/#slash-commands"
                 className="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors text-body-sm font-body-sm"
               >
@@ -307,6 +321,14 @@ export default function StudioPage() {
             >
               <span>Pack Studio</span>
               <span className="px-1.5 py-0.5 rounded text-[10px] bg-primary-container/20 text-primary-container font-semibold">New</span>
+            </Link>
+            <Link
+              href="/tv"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-between py-1.5 text-on-surface-variant hover:text-primary-container transition-colors"
+            >
+              <span>Live TV</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
             </Link>
             <Link
               href="/#slash-commands"
@@ -492,13 +514,14 @@ export default function StudioPage() {
             {/* Category Filter Pills Matching Stitch Screenshot */}
             <div className="flex items-center gap-2 overflow-x-auto pb-1 select-none text-xs font-mono">
               {[
-                { key: 'all', label: 'All Tones (1,802)' },
-                { key: 'synths', label: 'Warm Synths' },
-                { key: 'keys', label: 'Mechanical Keys' },
+                { key: 'all', label: `All Clips (${STUDIO_TONES.length.toLocaleString()})` },
+                { key: 'gaming', label: 'Gaming & Nostalgia' },
+                { key: 'memes', label: 'Memes & Viral' },
                 { key: 'chimes', label: 'Ambient Chimes' },
+                { key: 'keys', label: 'Mechanical Keys' },
                 { key: 'telemetry', label: 'Sci-Fi Telemetry' },
-                { key: 'lofi', label: 'Lo-Fi & 8-Bit' },
-                { key: 'organic', label: 'Organic Drops' },
+                { key: 'synths', label: 'Warm Synths' },
+                { key: 'organic', label: 'Organic Audio' },
               ].map((cat) => (
                 <button
                   key={cat.key}
@@ -516,8 +539,8 @@ export default function StudioPage() {
             </div>
 
             {/* 3-Column Sound Cards Grid Exactly Matching Stitch Screenshot */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pb-28">
-              {filteredTones.map((tone) => {
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5 pb-8">
+              {filteredTones.slice(0, visibleCount).map((tone) => {
                 const isSelected = selectedIds.has(tone.id)
                 const isPlaying = playingToneId === tone.id
 
@@ -619,12 +642,24 @@ export default function StudioPage() {
               })}
             </div>
 
-            {/* Status footer count matching Stitch screenshot */}
-            <div className="pt-4 flex items-center justify-center text-xs font-mono text-outline">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#61C554] mr-2" />
-              <span>
-                Showing {filteredTones.length} of 1,802 synthetic cues • Scroll for more
-              </span>
+            {/* Status footer & Load More pagination */}
+            <div className="pt-4 flex flex-col items-center justify-center gap-3 text-xs font-mono text-outline pb-24">
+              {filteredTones.length > visibleCount && (
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => Math.min(prev + 60, filteredTones.length))}
+                  className="px-6 py-2.5 rounded-full bg-[#1C1814] hover:bg-[#28231D] text-[#E08A68] hover:text-[#FFA07A] border border-[#3C3228] transition-all flex items-center gap-2 font-mono text-xs shadow-lg hover:shadow-orange-950/20 active:scale-95 cursor-pointer"
+                >
+                  <span className="material-symbols-outlined text-[16px]">expand_more</span>
+                  Load More Sounds (+60) • {filteredTones.length - visibleCount} Remaining
+                </button>
+              )}
+              <div className="flex items-center text-outline">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#61C554] mr-2" />
+                <span>
+                  Showing {Math.min(visibleCount, filteredTones.length)} of {filteredTones.length} sounds ({STUDIO_TONES.length} total library) • Scroll for more
+                </span>
+              </div>
             </div>
           </section>
         </main>

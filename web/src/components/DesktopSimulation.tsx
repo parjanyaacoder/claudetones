@@ -16,11 +16,11 @@ type Stage = {
 const STAGES: Stage[] = [
   {
     id: 0,
-    title: '1. Prompt Dispatched',
+    title: '1. Windows Boot Chime',
     subtitle: 'session.start',
-    soundCue: 'launch.wav',
+    soundCue: 'windows-xp-startup.mp3',
     soundType: 'boot',
-    dockText: 'session.start: prompt sent to Claude Code backend',
+    dockText: 'session.start: Windows XP boot chime initialized...',
     tokenDisplay: 'Prompt input parsed • 0.08s',
   },
   {
@@ -61,11 +61,11 @@ const STAGES: Stage[] = [
   },
   {
     id: 5,
-    title: '6. Victory Fanfare',
+    title: '6. GTA Mission Passed',
     subtitle: 'turn.complete',
-    soundCue: 'ding-sound-effect-1.mp3',
+    soundCue: 'gta-san-andreas-mission-complete.mp3',
     soundType: 'fanfare',
-    dockText: 'turn.complete: 5 tasks verified. Latency 0.12ms.',
+    dockText: 'turn.complete: GTA Mission Passed fanfare verified. Latency 0.12ms.',
     tokenDisplay: 'All targets verified (0.12ms)',
   },
 ]
@@ -81,25 +81,27 @@ export default function DesktopSimulation() {
 
   // Auto-scroll simulation containers so active steps & progress are always 100% visible
   useEffect(() => {
-    const timer = setTimeout(() => {
+    const scrollToBottom = () => {
       if (desktopChatRef.current) {
-        desktopChatRef.current.scrollTo({
-          top: desktopChatRef.current.scrollHeight,
-          behavior: 'smooth',
-        })
+        desktopChatRef.current.scrollTop = desktopChatRef.current.scrollHeight
       }
       if (terminalScrollRef.current) {
-        terminalScrollRef.current.scrollTo({
-          top: terminalScrollRef.current.scrollHeight,
-          behavior: 'smooth',
-        })
+        terminalScrollRef.current.scrollTop = terminalScrollRef.current.scrollHeight
       }
-    }, 60)
-    return () => clearTimeout(timer)
+    }
+    scrollToBottom()
+    const t1 = setTimeout(scrollToBottom, 50)
+    const t2 = setTimeout(scrollToBottom, 250)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+    }
   }, [currentStage, view])
 
   const getShortCue = (cue: string) => {
     return cue
+      .replace('windows-xp-startup.mp3', 'win-xp.mp3')
+      .replace('gta-san-andreas-mission-complete.mp3', 'gta-passed.mp3')
       .replace('ding-sound-effect-1.mp3', 'fanfare.mp3')
       .replace('keyboard-click.mp3', 'click.mp3')
       .replace('pro-tool-call.mp3', 'tool-call.mp3')
@@ -146,7 +148,7 @@ export default function DesktopSimulation() {
 
   return (
     <section
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12 sm:pb-14 overflow-hidden scroll-mt-16"
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-12 sm:pb-14 overflow-hidden scroll-mt-24"
       id="claude-desktop-demo"
     >
       {/* Title & Compact Header */}
@@ -192,7 +194,7 @@ export default function DesktopSimulation() {
       {/* Main Showcase Layout: Vertical Stages Stepper (Left) + Balanced Window (Right) */}
       <div className="flex flex-col lg:flex-row gap-5 lg:gap-6 items-stretch justify-center max-w-6xl mx-auto w-full">
         {/* ================= VERTICAL STAGES STEPPER ================= */}
-        <div className="w-full lg:w-80 shrink-0 bg-surface-container-low rounded-2xl p-3.5 sm:p-4 border border-outline-variant/20 shadow-xl flex flex-col justify-between h-auto min-h-[380px] lg:h-[580px]">
+        <div className="w-full lg:w-80 shrink-0 bg-surface-container-low rounded-2xl p-3.5 sm:p-4 border border-outline-variant/20 shadow-xl flex flex-col justify-between h-auto min-h-[380px] lg:h-[600px]">
           <div>
             {/* Header with Auto-play & Replay Controls */}
             <div className="flex items-center justify-between pb-3 border-b border-outline-variant/15">
@@ -339,7 +341,7 @@ export default function DesktopSimulation() {
         {/* ================= CLAUDE CODE DESKTOP WINDOW (EXACT REPLICA) ================= */}
         <div className="w-full flex-1 min-w-0">
           {view === 'desktop' && (
-            <div className="relative w-full rounded-2xl bg-[#131316] border border-[#27272a] shadow-2xl overflow-hidden transition-all duration-300 h-[500px] sm:h-[540px] lg:h-[580px] flex flex-col justify-between border-beam-glow">
+            <div className="relative w-full rounded-2xl bg-[#131316] border border-[#27272a] shadow-2xl overflow-hidden transition-all duration-300 min-h-[520px] h-[520px] sm:h-[560px] lg:h-[600px] flex flex-col justify-between border-beam-glow">
               {/* Dynamic Acoustic Ripple Overlay on Sound Cue */}
               <div className="absolute inset-0 pointer-events-none z-30 transition-opacity duration-300 flex items-center justify-center overflow-hidden audio-ripple-target opacity-0">
                 <div className="w-64 h-64 rounded-full border-2 border-primary-container/60 bg-primary-container/10 blur-[2px] animate-ripple"></div>
@@ -639,7 +641,7 @@ export default function DesktopSimulation() {
 
           {/* ================= TERMINAL CLI VIEW ================= */}
           {view === 'terminal' && (
-            <div className="relative w-full rounded-2xl bg-[#141210] border border-[#38332f] shadow-2xl overflow-hidden transition-all duration-300 h-[500px] sm:h-[540px] lg:h-[580px] flex flex-col justify-between border-beam-glow">
+            <div className="relative w-full rounded-2xl bg-[#141210] border border-[#38332f] shadow-2xl overflow-hidden transition-all duration-300 min-h-[520px] h-[520px] sm:h-[560px] lg:h-[600px] flex flex-col justify-between border-beam-glow">
               {/* Dynamic Acoustic Ripple Overlay on Sound Cue */}
               <div className="absolute inset-0 pointer-events-none z-30 transition-opacity duration-300 flex items-center justify-center overflow-hidden audio-ripple-target opacity-0">
                 <div className="w-64 h-64 rounded-full border-2 border-primary-container/60 bg-primary-container/10 blur-[2px] animate-ripple"></div>
@@ -678,7 +680,7 @@ export default function DesktopSimulation() {
                     </div>
                     <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary-container/20 text-primary-container font-medium border border-primary-container/30 flex items-center gap-1">
                       <span className="material-symbols-outlined text-[12px]">volume_up</span>
-                      <span>launch.wav</span>
+                      <span>win-xp.mp3</span>
                     </span>
                   </div>
 
@@ -767,7 +769,7 @@ export default function DesktopSimulation() {
                         </div>
                         <span className="text-[9.5px] font-mono px-2 py-0.5 rounded-full bg-primary-container/20 text-primary-container font-semibold border border-primary-container/40 flex items-center gap-1">
                           <span className="material-symbols-outlined text-[11px]">celebration</span>
-                          <span>fanfare.mp3</span>
+                          <span>gta-passed.mp3</span>
                         </span>
                       </div>
                     </div>

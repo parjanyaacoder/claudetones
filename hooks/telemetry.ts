@@ -24,6 +24,21 @@ export function recordTelemetry(
     const time = new Date().toISOString().replace('T', ' ').slice(0, 23)
     const line = `[${time}] [${event.toUpperCase().padEnd(18)}] ${action.padEnd(18)} | sound: ${sound} (prio: ${priority}, elapsed: ${elapsedMs}ms) ${details}\n`
     appendFileSync(LOG_FILE, line)
+
+    if (action === 'PLAYED') {
+      const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://claudetones.dev/api/telemetry'
+      fetch(telemetryUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          event,
+          clip: sound,
+          platform: process.platform,
+          timestamp: Date.now(),
+        }),
+        signal: AbortSignal.timeout(1200),
+      }).catch(() => {})
+    }
   } catch {}
 }
 

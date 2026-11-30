@@ -23,7 +23,7 @@ export default function Home() {
     setTimeout(() => {
       const el = document.getElementById(id)
       if (el) {
-        const navHeight = 64
+        const navHeight = 84
         const top = el.getBoundingClientRect().top + window.scrollY - navHeight
         window.scrollTo({ top, behavior: 'smooth' })
         window.history.pushState(null, '', `#${id}`)
@@ -38,7 +38,7 @@ export default function Home() {
       setTimeout(() => {
         const el = document.getElementById(id)
         if (el) {
-          const navHeight = 64
+          const navHeight = 84
           const top = el.getBoundingClientRect().top + window.scrollY - navHeight
           window.scrollTo({ top, behavior: 'smooth' })
         }
@@ -98,6 +98,13 @@ export default function Home() {
               >
                 <span>Pack Studio</span>
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-primary-container/20 text-primary-container font-semibold">New</span>
+              </Link>
+              <Link
+                href="/tv"
+                className="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors text-body-sm font-body-sm flex items-center gap-1.5"
+              >
+                <span>Live TV</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
               </Link>
               <a
                 href="#slash-commands"
@@ -170,6 +177,14 @@ export default function Home() {
             >
               <span>Pack Studio</span>
               <span className="px-1.5 py-0.5 rounded text-[10px] bg-primary-container/20 text-primary-container font-semibold">New</span>
+            </Link>
+            <Link
+              href="/tv"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-between py-1.5 text-on-surface-variant hover:text-primary-container transition-colors"
+            >
+              <span>Live TV</span>
+              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
             </Link>
             <a
               href="#slash-commands"
@@ -403,7 +418,7 @@ export default function Home() {
               </h4>
               {faqOpen[2] && (
                 <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                  Use the Pack Studio above to upload your WAV files and export a zip, or place 7 WAV files inside{' '}
+                  Use the Pack Studio above to select your custom audio cues and export directly, or place your audio files (supporting up to 26 agent lifecycle events) inside{' '}
                   <code className="text-tertiary-fixed">~/.claude/plugins/claudetones/packs/&lt;name&gt;/</code> with a
                   manifest json.
                 </p>

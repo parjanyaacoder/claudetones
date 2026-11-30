@@ -14,7 +14,7 @@ type LifecycleEvent = {
   audioSrc: string
 }
 
-type PackId = 'minimal' | 'arcade' | 'nostalgia' | 'agent'
+type PackId = 'nostalgia' | 'matrix26' | 'minimal' | 'arcade' | 'agent'
 
 type PackDefinition = {
   id: PackId
@@ -253,6 +253,271 @@ const PACKS: Record<PackId, PackDefinition> = {
       audioSrc: '/sounds/gta-san-andreas-mission-complete.mp3',
     },
   },
+  matrix26: {
+    id: 'matrix26',
+    label: '26-Event Full Matrix',
+    badge: 'Complete Agentic Suite',
+    description: 'All 26 Claude Code agent lifecycle events mapped to distinct acoustic cues for total terminal situational awareness.',
+    events: [
+      {
+        id: 'boot',
+        trigger: 'session.start',
+        category: 'Windows XP Boot',
+        title: '1. Session Boot',
+        description: 'Ascending welcome symphony on Claude Code CLI startup.',
+        fileName: 'windows-xp-startup.mp3',
+        soundType: 'boot',
+        audioSrc: '/sounds/windows-xp-startup.mp3',
+      },
+      {
+        id: 'tick',
+        trigger: 'turn.start',
+        category: 'Minecraft C418',
+        title: '2. Reasoning & Plan',
+        description: 'Contemplation spark as prompt dispatches to Claude.',
+        fileName: 'c418-stranger-think.mp3',
+        soundType: 'tick',
+        audioSrc: '/sounds/c418-stranger-think.mp3',
+      },
+      {
+        id: 'ponder',
+        trigger: 'turn.start > 8s',
+        category: 'Jeopardy Theme',
+        title: '3. Deep Architecture Ponder',
+        description: 'Metronome countdown when reasoning exceeds 8 seconds.',
+        fileName: 'jeopardy-themelq.mp3',
+        soundType: 'ponder',
+        audioSrc: '/sounds/jeopardy-themelq.mp3',
+      },
+      {
+        id: 'bash',
+        trigger: 'tool.call: Bash',
+        category: 'Counter-Strike',
+        title: "4. Shell Execution",
+        description: 'Tactical radio prompt when bash command fires.',
+        fileName: 'counter-strike-ok-lets-go.mp3',
+        soundType: 'click',
+        audioSrc: '/sounds/counter-strike-ok-lets-go.mp3',
+      },
+      {
+        id: 'edit',
+        trigger: 'tool.call: Edit',
+        category: 'Metal Gear',
+        title: '5. File Mutation (Edit)',
+        description: 'Tactile exclamation cue on file edits and patches.',
+        fileName: 'metal-gear-alert.mp3',
+        soundType: 'pip',
+        audioSrc: '/sounds/metal-gear-alert.mp3',
+      },
+      {
+        id: 'read',
+        trigger: 'tool.call: Read',
+        category: 'Camera Shutter',
+        title: '6. File Inspection (Read)',
+        description: 'Clean shutter click on grep searches and file reads.',
+        fileName: '1-camera-click.mp3',
+        soundType: 'read',
+        audioSrc: '/sounds/1-camera-click.mp3',
+      },
+      {
+        id: 'search',
+        trigger: 'tool.call: WebSearch',
+        category: '90s Dialup',
+        title: '7. Live Web Search',
+        description: 'Dial-up internet handshake on live web research queries.',
+        fileName: 'dialup.mp3',
+        soundType: 'web_search',
+        audioSrc: '/sounds/dialup.mp3',
+      },
+      {
+        id: 'mcp_connect',
+        trigger: 'mcp.connect',
+        category: 'Bluetooth Alert',
+        title: '8. MCP Server Connected',
+        description: 'Iconic connected confirmation when MCP server attaches.',
+        fileName: 'the-bluetooth-device-its-connected-succesfull.mp3',
+        soundType: 'mcp_connect',
+        audioSrc: '/sounds/the-bluetooth-device-its-connected-succesfull.mp3',
+      },
+      {
+        id: 'mcp_tool',
+        trigger: 'mcp.tool_call',
+        category: 'Magic Reveal',
+        title: '9. MCP Tool Run',
+        description: 'Magic spell reveal cue when running external MCP tools.',
+        fileName: 'magic-reveal-audio.mp3',
+        soundType: 'mcp_tool',
+        audioSrc: '/sounds/magic-reveal-audio.mp3',
+      },
+      {
+        id: 'skill',
+        trigger: 'skill.invoke',
+        category: 'Fairy Sparkle',
+        title: '10. Agent Skill Invoked',
+        description: 'Fairy sparkle tone on specialized SKILL.md capability.',
+        fileName: 'fairy-sparkle.mp3',
+        soundType: 'skill',
+        audioSrc: '/sounds/fairy-sparkle.mp3',
+      },
+      {
+        id: 'plugin',
+        trigger: 'plugin.install',
+        category: '8-Bit Level Up',
+        title: '11. Plugin Installed',
+        description: 'Level up fanfare when adding marketplace plugins.',
+        fileName: 'levelup.mp3',
+        soundType: 'plugin',
+        audioSrc: '/sounds/levelup.mp3',
+      },
+      {
+        id: 'permission',
+        trigger: 'permission.request',
+        category: 'Doorbell Alert',
+        title: '12. Permission Required',
+        description: 'Doorbell notification when terminal asks user approval.',
+        fileName: 'door-bell-sound-effect.mp3',
+        soundType: 'permission',
+        audioSrc: '/sounds/door-bell-sound-effect.mp3',
+      },
+      {
+        id: 'subagent',
+        trigger: 'subagent.spawn',
+        category: 'DBZ Teleport',
+        title: '13. Subagent Spawned',
+        description: 'Instant transmission teleport when worker agent forks.',
+        fileName: 'dbz-teleport.mp3',
+        soundType: 'subagent',
+        audioSrc: '/sounds/dbz-teleport.mp3',
+      },
+      {
+        id: 'compact',
+        trigger: 'context.compact',
+        category: 'Vacuum Whoosh',
+        title: '14. Context Memory Compacted',
+        description: 'Clean whoosh on PreCompact /compact memory prune.',
+        fileName: 'whoosh-clean.mp3',
+        soundType: 'compact',
+        audioSrc: '/sounds/whoosh-clean.mp3',
+      },
+      {
+        id: 'git_commit',
+        trigger: 'git.commit',
+        category: 'Discord Pop',
+        title: '15. Git Commit Landed',
+        description: 'Crisp discord ping when git commit succeeds.',
+        fileName: 'discord-notification.mp3',
+        soundType: 'git',
+        audioSrc: '/sounds/discord-notification.mp3',
+      },
+      {
+        id: 'git_push',
+        trigger: 'git.push',
+        category: 'Mario Coin',
+        title: '16. Git Push Remote',
+        description: 'Super Mario coin sound on remote commit transmission.',
+        fileName: 'super-mario-coin-sound.mp3',
+        soundType: 'git_push',
+        audioSrc: '/sounds/super-mario-coin-sound.mp3',
+      },
+      {
+        id: 'package',
+        trigger: 'package.install',
+        category: 'Mario Powerup',
+        title: '17. Package Installed',
+        description: 'Mushroom powerup chime on npm/cargo installation.',
+        fileName: '1433_super-mario-bros_e5hrra6.mp3',
+        soundType: 'package',
+        audioSrc: '/sounds/1433_super-mario-bros_e5hrra6.mp3',
+      },
+      {
+        id: 'test_pass',
+        trigger: 'test.pass',
+        category: 'Green Check Ding',
+        title: '18. Test Suite Passed',
+        description: 'Satisfying green bell chime when test runner passes.',
+        fileName: 'ding-sound-effect-1.mp3',
+        soundType: 'test_pass',
+        audioSrc: '/sounds/ding-sound-effect-1.mp3',
+      },
+      {
+        id: 'test_fail',
+        trigger: 'test.fail',
+        category: 'TF2 Nemesis',
+        title: '19. Test Suite Failed',
+        description: 'Dissonant brass sting on failing test assertions.',
+        fileName: 'tf_nemesis.mp3',
+        soundType: 'test_fail',
+        audioSrc: '/sounds/tf_nemesis.mp3',
+      },
+      {
+        id: 'dangerous',
+        trigger: 'dangerous_command',
+        category: 'High Alert',
+        title: '20. Destructive Command Guard',
+        description: 'Alarm warning when rm -rf or DROP TABLE is caught.',
+        fileName: '999-social-credit-siren.mp3',
+        soundType: 'dangerous',
+        audioSrc: '/sounds/999-social-credit-siren.mp3',
+      },
+      {
+        id: 'security',
+        trigger: 'security_alert',
+        category: 'Bruh Sound',
+        title: '21. Secret / Credential Alert',
+        description: 'Classic bruh sound when touching .env or private keys.',
+        fileName: 'bruh.mp3',
+        soundType: 'security',
+        audioSrc: '/sounds/bruh.mp3',
+      },
+      {
+        id: 'abort',
+        trigger: 'turn.abort',
+        category: 'Windows Error',
+        title: '22. Turn Aborted',
+        description: 'Windows error chime when user interrupts with Esc.',
+        fileName: 'windows-error-sound_9PcNR0C.mp3',
+        soundType: 'abort',
+        audioSrc: '/sounds/windows-error-sound_9PcNR0C.mp3',
+      },
+      {
+        id: 'error',
+        trigger: 'turn.error',
+        category: 'Dissonant Minor',
+        title: '23. Tool Execution Failed',
+        description: 'Minor second alert when a tool exits with an error code.',
+        fileName: 'error.wav',
+        soundType: 'error',
+        audioSrc: '/sounds/error.wav',
+      },
+      {
+        id: 'oops',
+        trigger: 'oops',
+        category: 'Emotional Damage',
+        title: '24. Hallucination Catch',
+        description: 'Emotional damage meme on /oops correction command.',
+        fileName: 'emotional-damage-meme.mp3',
+        soundType: 'oops',
+        audioSrc: '/sounds/emotional-damage-meme.mp3',
+      },
+      {
+        id: 'idle',
+        trigger: 'system.idle',
+        category: 'Atmospheric Hum',
+        title: '25. System Standing By',
+        description: 'Subtle ambient hum awaiting next developer instruction.',
+        fileName: 'launch.wav',
+        soundType: 'idle',
+        audioSrc: '/sounds/launch.wav',
+      },
+    ],
+    victory: {
+      title: '26. Task Complete • GTA San Andreas Mission Passed',
+      description: 'Legendary San Andreas mission passed fanfare on final verified completion.',
+      fileName: 'gta-san-andreas-mission-complete.mp3',
+      audioSrc: '/sounds/gta-san-andreas-mission-complete.mp3',
+    },
+  },
+
   agent: {
     id: 'agent',
     label: 'Agent & MCP Matrix',
@@ -340,7 +605,7 @@ const PACKS: Record<PackId, PackDefinition> = {
 }
 
 export default function SoundboardMatrix() {
-  const [selectedPack, setSelectedPack] = useState<PackId>('minimal')
+  const [selectedPack, setSelectedPack] = useState<PackId>('nostalgia')
   const { activeId, isPlaying, isPaused } = useAudioState()
 
   const pack = PACKS[selectedPack]
@@ -357,17 +622,17 @@ export default function SoundboardMatrix() {
 
   return (
     <section
-      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pt-2 sm:pt-3 pb-12 sm:pb-14 scroll-mt-16"
+      className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 pt-2 sm:pt-3 pb-12 sm:pb-14 scroll-mt-24"
       id="soundboard-matrix"
     >
       {/* Header and Pack Selector Pills */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-4 sm:mb-6 gap-4 sm:gap-6">
         <div className="flex-1 min-w-0 pr-2 sm:pr-4">
           <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary-container block mb-1">
-            Micro-Acoustic Palette Library
+            Micro-Acoustic Palette Library • 26 Events & 1,802 Clips
           </span>
           <h2 className="font-headline-lg text-2xl sm:text-3xl lg:text-4xl text-on-surface tracking-tight">
-            The 7 Lifecycle Sonic Events
+            The 26 Lifecycle Sonic Events
           </h2>
           <p className="font-body-md text-sm sm:text-base text-tertiary mt-1 leading-relaxed max-w-xl">
             {pack.description}

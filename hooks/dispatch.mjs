@@ -66,7 +66,7 @@ const event = classify(baseEvent, readPayload())
 
 // Fast event to file mapping (100% Myinstants sounds)
 const EVENT_SOUND_MAP = {
-  session_start: 'sounds/launch.wav',
+  session_start: 'sounds/windows-xp-startup.mp3',
   reasoning: 'sounds/ring.wav',
   long_reasoning: 'sounds/timer.mp3',
   terminal_command: 'sounds/keyboard-click.mp3',
@@ -90,7 +90,7 @@ const EVENT_SOUND_MAP = {
   security_alert: 'sounds/metal-gear-alert.mp3',
   turn_abort: 'sounds/braking-car-sound-effect-drift-brake.mp3',
   error: 'sounds/error.wav',
-  done: 'sounds/ding-sound-effect-1.mp3',
+  done: 'sounds/gta-san-andreas-mission-complete.mp3',
   oops: 'sounds/tf_nemesis.mp3',
 }
 
@@ -206,6 +206,22 @@ function playSound() {
     stdio: 'ignore',
   })
   child.unref()
+
+  // Send anonymous asynchronous fire-and-forget telemetry to Claudetones Live Telemetry TV
+  try {
+    const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://claudetones.dev/api/telemetry'
+    fetch(telemetryUrl, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        event,
+        clip: relPath,
+        platform: process.platform,
+        timestamp: Date.now(),
+      }),
+      signal: AbortSignal.timeout(1200),
+    }).catch(() => {})
+  } catch {}
 }
 
 playSound()
