@@ -238,13 +238,6 @@ export default function StudioPage() {
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-primary-container/20 text-primary-container font-semibold">New</span>
               </Link>
               <Link
-                href="/tv"
-                className="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors text-body-sm font-body-sm flex items-center gap-1.5"
-              >
-                <span>Live TV</span>
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
-              </Link>
-              <Link
                 href="/#slash-commands"
                 className="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors text-body-sm font-body-sm"
               >
@@ -321,14 +314,6 @@ export default function StudioPage() {
             >
               <span>Pack Studio</span>
               <span className="px-1.5 py-0.5 rounded text-[10px] bg-primary-container/20 text-primary-container font-semibold">New</span>
-            </Link>
-            <Link
-              href="/tv"
-              onClick={() => setMobileMenuOpen(false)}
-              className="flex items-center justify-between py-1.5 text-on-surface-variant hover:text-primary-container transition-colors"
-            >
-              <span>Live TV</span>
-              <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-ping" />
             </Link>
             <Link
               href="/#slash-commands"
