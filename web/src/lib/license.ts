@@ -1,6 +1,5 @@
 // License key generation + format. The canonical format is shared with the mod's
-// hooks/logic.ts (LICENSE_PATTERN): CLAUDETONES-XXXX-YYYY. Keys are generated at
-// fulfillment time (the Dodo webhook) and stored server-side.
+// hooks/logic.ts (LICENSE_PATTERN): CLAUDETONES-XXXX-YYYY. Keys are generated and stored server-side.
 import { randomInt } from 'node:crypto'
 
 export const LICENSE_PATTERN = /^CLAUDETONES-[A-Z0-9]{4}-[A-Z0-9]{4}$/

@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import { Analytics } from '@vercel/analytics/react'
 import { SITE_URL } from '@/lib/catalog'
 import './globals.css'
 
@@ -40,6 +41,7 @@ export default function RootLayout({
       </head>
       <body className="bg-[#151311] text-[#e7e1de] antialiased selection:bg-[#d97757] selection:text-[#151311] min-h-screen">
         {children}
+        <Analytics />
       </body>
     </html>
   )
