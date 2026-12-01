@@ -11,7 +11,7 @@ import { GITHUB_URL } from '@/lib/catalog'
 export default function Home() {
   const [copied, setCopied] = useState(false)
   const [bottomCopied, setBottomCopied] = useState(false)
-  const [faqOpen, setFaqOpen] = useState<{ [key: number]: boolean }>({ 0: true })
+  const [faqOpen, setFaqOpen] = useState<{ [key: number]: boolean }>({ 0: true, 1: true })
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const PLUGIN_ONE_LINER = 'claude plugin marketplace add parjanyaacoder/claudetones && claude plugin install claudetones'
@@ -209,8 +209,8 @@ export default function Home() {
 
           {/* Subtitle */}
           <p className="font-body-md text-body-md text-tertiary max-w-2xl text-center leading-relaxed mb-4">
-            Acoustic feedback for Claude Code. Know when it thinks, edits, runs bash, or finishes — without watching your
-            screen.
+            Claude Code notification sound plugin powered by native Claude Code hooks. Play a sound when Claude Code
+            finishes, errors, runs bash, or needs permission — without watching your terminal.
           </p>
 
           {/* Terminal Command Snippet Box */}
@@ -294,8 +294,8 @@ export default function Home() {
               <span className="font-body-sm text-body-sm text-on-surface-variant">CoreAudio &amp; ALSA Fork</span>
             </div>
             <div className="flex flex-col items-center text-center">
-              <span className="font-label-md text-label-md text-tertiary-fixed font-semibold">7 Soundpacks</span>
-              <span className="font-body-sm text-body-sm text-on-surface-variant">Customizable WAVs</span>
+              <span className="font-label-md text-label-md text-tertiary-fixed font-semibold">26 Hook Events</span>
+              <span className="font-body-sm text-body-sm text-on-surface-variant">1,802 Built-in Sounds</span>
             </div>
           </div>
         </section>
@@ -346,68 +346,177 @@ export default function Home() {
         {/* SLASH COMMANDS REFERENCE */}
         <SlashCommands />
 
+        {/* INSTALL & CLAUDE CODE HOOKS SECTION */}
+        <section id="install" className="max-w-6xl mx-auto px-6 lg:px-12 py-14 scroll-mt-24">
+          <div className="text-center max-w-2xl mx-auto mb-10">
+            <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary-container block mb-2">
+              One-Line Setup
+            </span>
+            <h2 className="font-headline-lg text-headline-lg text-on-surface">
+              How to Add Notification Sounds to Claude Code
+            </h2>
+            <p className="font-body-md text-body-md text-on-surface-variant mt-3">
+              Skip writing manual shell scripts for Claude Code hooks. Claudetones wires into 26 lifecycle events out of
+              the box so you hear when Claude finishes, hits an error, or waits for permission.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-surface-container-low p-6 rounded-2xl border border-outline-variant/15 space-y-3">
+              <div className="font-mono text-xs text-primary-container font-semibold">01 / INSTALL PLUGIN</div>
+              <h3 className="font-headline-sm text-headline-sm text-tertiary-fixed">Run One Terminal Command</h3>
+              <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                Install via Claude Code&apos;s native plugin manager with{' '}
+                <code className="text-tertiary-fixed font-code">claude plugin marketplace add parjanyaacoder/claudetones</code>{' '}
+                and <code className="text-tertiary-fixed font-code">claude plugin install claudetones</code>.
+              </p>
+            </div>
+            <div className="bg-surface-container-low p-6 rounded-2xl border border-outline-variant/15 space-y-3">
+              <div className="font-mono text-xs text-primary-container font-semibold">02 / CLAUDE CODE HOOKS</div>
+              <h3 className="font-headline-sm text-headline-sm text-tertiary-fixed">Automatic Lifecycle Triggers</h3>
+              <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                Hooks bind automatically to session start, reasoning, Bash commands, file edits, permission requests,
+                errors, and task completion — playing a crisp Claude Code notification sound on every beat.
+              </p>
+            </div>
+            <div className="bg-surface-container-low p-6 rounded-2xl border border-outline-variant/15 space-y-3">
+              <div className="font-mono text-xs text-primary-container font-semibold">03 / CUSTOMIZE PACKS</div>
+              <h3 className="font-headline-sm text-headline-sm text-tertiary-fixed">Tailor Every Event Sound</h3>
+              <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
+                Use <code className="text-tertiary-fixed font-code">/claudetones</code> to toggle mute, or open{' '}
+                <Link href="/studio" className="text-primary-container hover:underline font-medium">
+                  Pack Studio
+                </Link>{' '}
+                to browse 1,802 audio clips and export a custom Claude Code sound pack.
+              </p>
+            </div>
+          </div>
+        </section>
+
         {/* FAQ SECTION */}
-        <section className="max-w-4xl mx-auto px-6 lg:px-12 py-16">
+        <section id="faq" className="max-w-4xl mx-auto px-6 lg:px-12 py-16 scroll-mt-24">
           <div className="text-center mb-12">
             <span className="font-label-sm text-label-sm uppercase tracking-wider text-primary-container block mb-2">
               Frequently Asked Questions
             </span>
-            <h2 className="font-headline-lg text-headline-lg text-on-surface">Acoustic Architecture Inquiries</h2>
+            <h2 className="font-headline-lg text-headline-lg text-on-surface">
+              Claude Code Notification Sounds &amp; Hooks FAQ
+            </h2>
           </div>
           <div className="space-y-4">
             <div className="bg-surface-container-low rounded-xl p-5 border border-outline-variant/15">
-              <h4
+              <h3
                 onClick={() => toggleFaq(0)}
-                className="font-headline-sm text-headline-sm text-tertiary-fixed mb-2 flex items-center justify-between cursor-pointer"
+                className="font-headline-sm text-headline-sm text-tertiary-fixed flex items-center justify-between cursor-pointer"
               >
-                <span>Does claudetones add latency to Claude Code responses?</span>
-                <span className="material-symbols-outlined text-[18px] text-primary-container">
+                <span>How do I play a sound when Claude Code finishes a task?</span>
+                <span className="material-symbols-outlined text-[18px] text-primary-container shrink-0 ml-3">
                   {faqOpen[0] ? 'expand_less' : 'expand_more'}
                 </span>
-              </h4>
-              {faqOpen[0] && (
-                <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                  Zero milliseconds. Audio cues are dispatched asynchronously as detached subprocesses with zero blocking
-                  on Claude’s token generation, tool calling, or bash subprocesses.
-                </p>
-              )}
+              </h3>
+              <p
+                className={`font-body-sm text-body-sm text-on-surface-variant leading-relaxed mt-2 ${
+                  faqOpen[0] ? 'block' : 'hidden'
+                }`}
+              >
+                Install Claudetones with one command (
+                <code className="text-tertiary-fixed font-code">
+                  claude plugin marketplace add parjanyaacoder/claudetones &amp;&amp; claude plugin install claudetones
+                </code>
+                ). It automatically hooks into Claude Code&apos;s <code className="text-tertiary-fixed font-code">turn.complete</code>{' '}
+                event to play a notification sound the moment Claude finishes generating, plus distinct cues when it
+                needs permission or encounters an error.
+              </p>
             </div>
 
             <div className="bg-surface-container-low rounded-xl p-5 border border-outline-variant/15">
-              <h4
+              <h3
                 onClick={() => toggleFaq(1)}
-                className="font-headline-sm text-headline-sm text-tertiary-fixed mb-2 flex items-center justify-between cursor-pointer"
+                className="font-headline-sm text-headline-sm text-tertiary-fixed flex items-center justify-between cursor-pointer"
               >
-                <span>Can I use this inside VS Code, Cursor, or headless Linux servers?</span>
-                <span className="material-symbols-outlined text-[18px] text-primary-container">
+                <span>How does Claudetones work with Claude Code hooks?</span>
+                <span className="material-symbols-outlined text-[18px] text-primary-container shrink-0 ml-3">
                   {faqOpen[1] ? 'expand_less' : 'expand_more'}
                 </span>
-              </h4>
-              {faqOpen[1] && (
-                <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                  Yes. Plays cleanly via system audio binaries (`afplay` on macOS, `aplay`/`paplay` on Linux). Remote
-                  headless SSH environments gracefully and silently suppress playback without throwing exceptions.
-                </p>
-              )}
+              </h3>
+              <p
+                className={`font-body-sm text-body-sm text-on-surface-variant leading-relaxed mt-2 ${
+                  faqOpen[1] ? 'block' : 'hidden'
+                }`}
+              >
+                Instead of manually editing <code className="text-tertiary-fixed font-code">~/.claude/settings.json</code>{' '}
+                to wire shell commands into Claude Code hooks, Claudetones registers a lightweight native dispatcher
+                across 26 lifecycle events — including session boot, deep reasoning, Bash execution, file edits,
+                permission prompts, MCP tool calls, subagent spawns, git commits, and test failures.
+              </p>
             </div>
 
             <div className="bg-surface-container-low rounded-xl p-5 border border-outline-variant/15">
-              <h4
+              <h3
                 onClick={() => toggleFaq(2)}
-                className="font-headline-sm text-headline-sm text-tertiary-fixed mb-2 flex items-center justify-between cursor-pointer"
+                className="font-headline-sm text-headline-sm text-tertiary-fixed flex items-center justify-between cursor-pointer"
               >
-                <span>How do I create and distribute my own custom soundpack?</span>
-                <span className="material-symbols-outlined text-[18px] text-primary-container">
+                <span>Does adding a Claude Code notification sound slow down responses?</span>
+                <span className="material-symbols-outlined text-[18px] text-primary-container shrink-0 ml-3">
                   {faqOpen[2] ? 'expand_less' : 'expand_more'}
                 </span>
-              </h4>
-              {faqOpen[2] && (
-                <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                  Use the Pack Studio above to select your custom audio cues and export directly, or place your audio files (supporting up to 26 agent lifecycle events) inside{' '}
-                  <code className="text-tertiary-fixed">~/.claude/plugins/claudetones/packs/&lt;name&gt;/</code> with a
-                  manifest json.
-                </p>
-              )}
+              </h3>
+              <p
+                className={`font-body-sm text-body-sm text-on-surface-variant leading-relaxed mt-2 ${
+                  faqOpen[2] ? 'block' : 'hidden'
+                }`}
+              >
+                Zero milliseconds of added latency. Audio cues are dispatched asynchronously as detached fire-and-forget
+                subprocesses, so sound playback never blocks Claude&apos;s token stream, tool calls, or terminal output.
+              </p>
+            </div>
+
+            <div className="bg-surface-container-low rounded-xl p-5 border border-outline-variant/15">
+              <h3
+                onClick={() => toggleFaq(3)}
+                className="font-headline-sm text-headline-sm text-tertiary-fixed flex items-center justify-between cursor-pointer"
+              >
+                <span>Can I use this inside VS Code, Cursor, or headless Linux servers?</span>
+                <span className="material-symbols-outlined text-[18px] text-primary-container shrink-0 ml-3">
+                  {faqOpen[3] ? 'expand_less' : 'expand_more'}
+                </span>
+              </h3>
+              <p
+                className={`font-body-sm text-body-sm text-on-surface-variant leading-relaxed mt-2 ${
+                  faqOpen[3] ? 'block' : 'hidden'
+                }`}
+              >
+                Yes. Claudetones plays locally via native OS audio binaries (
+                <code className="text-tertiary-fixed font-code">afplay</code> on macOS,{' '}
+                <code className="text-tertiary-fixed font-code">aplay</code>/
+                <code className="text-tertiary-fixed font-code">paplay</code> on Linux, and native audio on Windows) inside
+                any terminal, VS Code, or Cursor. Headless remote SSH sessions silently skip playback without errors.
+              </p>
+            </div>
+
+            <div className="bg-surface-container-low rounded-xl p-5 border border-outline-variant/15">
+              <h3
+                onClick={() => toggleFaq(4)}
+                className="font-headline-sm text-headline-sm text-tertiary-fixed flex items-center justify-between cursor-pointer"
+              >
+                <span>How do I create and distribute my own custom Claude Code sound pack?</span>
+                <span className="material-symbols-outlined text-[18px] text-primary-container shrink-0 ml-3">
+                  {faqOpen[4] ? 'expand_less' : 'expand_more'}
+                </span>
+              </h3>
+              <p
+                className={`font-body-sm text-body-sm text-on-surface-variant leading-relaxed mt-2 ${
+                  faqOpen[4] ? 'block' : 'hidden'
+                }`}
+              >
+                Use{' '}
+                <Link href="/studio" className="text-primary-container hover:underline font-medium">
+                  Pack Studio
+                </Link>{' '}
+                to audition 1,802 audio clips, map them to all 26 agent lifecycle events, and export a ready-to-use zip,
+                or drop your own WAV/MP3 files into{' '}
+                <code className="text-tertiary-fixed font-code">~/.claude/plugins/claudetones/packs/&lt;name&gt;/</code>{' '}
+                with a manifest JSON.
+              </p>
             </div>
           </div>
         </section>
@@ -496,7 +605,7 @@ export default function Home() {
           </div>
 
           <div className="pt-6 mt-6 border-t border-[#2E2B28]/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] font-mono text-outline">
-            <span>© 2025 Claudetones • Open-source Claude Code plugin</span>
+            <span>© 2026 Claudetones • Open-source Claude Code plugin</span>
             <span>MIT Licensed • Zero Cloud Telemetry</span>
           </div>
         </div>

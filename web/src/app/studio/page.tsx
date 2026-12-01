@@ -190,7 +190,7 @@ export default function StudioPage() {
     }
   }
 
-  const cliInstallCommand = `claude plugin soundpack install https://claudetones.dev/packs/${packName || 'arcade-flow'}.zip`
+  const cliInstallCommand = `claude plugin soundpack install https://www.claudetones.com/packs/${packName || 'arcade-flow'}.zip`
 
   const copyCliCommand = () => {
     navigator.clipboard.writeText(cliInstallCommand)

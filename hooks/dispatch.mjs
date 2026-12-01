@@ -209,7 +209,7 @@ function playSound() {
 
   // Send anonymous asynchronous fire-and-forget telemetry to Claudetones Live Telemetry TV
   try {
-    const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://claudetones.dev/api/telemetry'
+    const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://www.claudetones.com/api/telemetry'
     fetch(telemetryUrl, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

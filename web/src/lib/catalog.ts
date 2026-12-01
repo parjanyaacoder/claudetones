@@ -119,7 +119,7 @@ export function soundsFor(event: EventKey): { minimal: Sound; arcade: Sound } {
 }
 
 export const GITHUB_URL = 'https://github.com/parjanyaacoder/claudetones'
-export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://claudetones.vercel.app'
+export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.claudetones.com'
 
 /** Commands shown in the install CTA. */
 export const INSTALL_COMMANDS = [

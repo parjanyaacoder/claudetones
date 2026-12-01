@@ -4,7 +4,11 @@ import { Suspense } from 'react'
 import ClaimLicense from '@/components/ClaimLicense'
 
 export const metadata = {
-  title: 'claudetones — your Pro pack',
+  title: 'Success',
+  robots: {
+    index: false,
+    follow: false,
+  },
 }
 
 type SearchParams = { [key: string]: string | string[] | undefined }

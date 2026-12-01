@@ -21,5 +21,5 @@ claude plugin install claudetones
 echo ""
 echo "✅ claudetones successfully installed!"
 echo "Next time you launch 'claude', you will hear your acoustic feedback."
-echo "Audition live soundboards: https://claudetones.vercel.app"
+echo "Audition live soundboards: https://www.claudetones.com"
 echo ""

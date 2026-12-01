@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og'
 
-export const alt = 'Claudetones — Acoustic Feedback for Claude Code'
+export const alt = 'Claudetones: Sound Effects & Notifications for Claude Code'
 export const size = {
   width: 1200,
   height: 630,

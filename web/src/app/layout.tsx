@@ -1,19 +1,86 @@
 import type { Metadata } from 'next'
+import { Geist, JetBrains_Mono, Newsreader } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/react'
-import { SITE_URL } from '@/lib/catalog'
+import { GITHUB_URL, SITE_URL } from '@/lib/catalog'
 import './globals.css'
+
+const geist = Geist({
+  subsets: ['latin'],
+  weight: ['300', '400', '500', '600', '700'],
+  variable: '--font-geist',
+  display: 'swap',
+})
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  variable: '--font-jetbrains-mono',
+  display: 'swap',
+})
+
+const newsreader = Newsreader({
+  subsets: ['latin'],
+  weight: ['400', '500', '600'],
+  style: ['normal', 'italic'],
+  variable: '--font-newsreader',
+  display: 'swap',
+})
+
+const SITE_TITLE = 'Claudetones: Sound Effects & Notifications for Claude Code'
+const SITE_DESCRIPTION =
+  'Claude Code plugin that plays a sound when Claude finishes, errors, or needs permission. Free, open source, one-line install.'
+
+const MATERIAL_ICONS_URL =
+  'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400,0,0&icon_names=add,add_box,arrow_forward,arrow_outward,audiotrack,auto_awesome,celebration,check,check_circle,chevron_left,chevron_right,close,cloud,cloud_upload,code,content_copy,desktop_windows,download,expand_less,expand_more,folder,graphic_eq,headphones,hourglass_top,keyboard_arrow_down,laptop_mac,left_panel_close,library_music,memory,menu,mic,more_horiz,music_note,notifications,package_2,pause,pending,play_arrow,play_circle,public,queue_music,radio_button_unchecked,replay,right_panel_close,search,settings,share,shield,speed,stop,terminal,tune,verified,volume_up,warning,water_drop&display=swap'
+
+const softwareApplicationJsonLd = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'Claudetones',
+  applicationCategory: 'DeveloperApplication',
+  operatingSystem: 'macOS, Linux, Windows',
+  url: SITE_URL,
+  downloadUrl: `${SITE_URL}/install.sh`,
+  softwareVersion: '1.0',
+  license: 'https://opensource.org/licenses/MIT',
+  description: SITE_DESCRIPTION,
+  offers: {
+    '@type': 'Offer',
+    price: '0',
+    priceCurrency: 'USD',
+  },
+  author: {
+    '@type': 'Person',
+    name: 'Parjanya Shukla',
+    url: 'https://github.com/parjanyaacoder',
+  },
+  sameAs: [GITHUB_URL],
+}
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: 'Claudetones — Acoustic Feedback for Claude Code',
-  description:
-    'Tactile sound effects and acoustic cues for every Claude Code event. Know when Claude thinks, edits, runs bash, or finishes — without watching your screen.',
-  keywords: ['Claude Code', 'plugin', 'sound effects', 'developer tools', 'claudetones', 'acoustic UI'],
+  title: {
+    default: SITE_TITLE,
+    template: '%s | Claudetones',
+  },
+  description: SITE_DESCRIPTION,
+  keywords: [
+    'Claude Code notification sound',
+    'play sound when Claude Code finishes',
+    'Claude Code hooks',
+    'Claude Code sound effects',
+    'Claude Code plugin',
+    'claudetones',
+    'Claude Code soundpack',
+    'developer tools',
+  ],
+  alternates: {
+    canonical: '/',
+  },
   openGraph: {
-    title: 'Claudetones — Sound Effects for Claude Code',
-    description:
-      'Chimes, thinking tickers, keystrokes, and victory fanfares for your Claude Code sessions. 100% Free & Open Source.',
-    url: SITE_URL,
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
+    url: '/',
     siteName: 'Claudetones',
     type: 'website',
     images: [
@@ -21,15 +88,14 @@ export const metadata: Metadata = {
         url: '/opengraph-image',
         width: 1200,
         height: 630,
-        alt: 'Claudetones — Acoustic Feedback for Claude Code',
+        alt: SITE_TITLE,
       },
     ],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Claudetones — Sound Effects for Claude Code',
-    description:
-      'Chimes, thinking tickers, keystrokes, and victory fanfares for your Claude Code sessions. 100% Free & Open Source.',
+    title: SITE_TITLE,
+    description: SITE_DESCRIPTION,
     images: ['/opengraph-image'],
   },
 }
@@ -40,17 +106,19 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className="dark scroll-smooth">
+    <html
+      lang="en"
+      className={`dark scroll-smooth ${geist.variable} ${jetbrainsMono.variable} ${newsreader.variable}`}
+    >
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
-          rel="stylesheet"
-        />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200"
-          rel="stylesheet"
+        <link href={MATERIAL_ICONS_URL} rel="stylesheet" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(softwareApplicationJsonLd),
+          }}
         />
       </head>
       <body className="bg-[#151311] text-[#e7e1de] antialiased selection:bg-[#d97757] selection:text-[#151311] min-h-screen">

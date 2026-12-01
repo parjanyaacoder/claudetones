@@ -26,7 +26,7 @@ export function recordTelemetry(
     appendFileSync(LOG_FILE, line)
 
     if (action === 'PLAYED') {
-      const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://claudetones.dev/api/telemetry'
+      const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://www.claudetones.com/api/telemetry'
       fetch(telemetryUrl, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },

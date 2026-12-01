@@ -2,18 +2,19 @@
 
 # 🎵 claudetones
 
-### Give your Claude Code sessions a soundtrack.
+### Sound Effects & Notification Sounds for Claude Code.
 
-A lightweight, zero-config plugin for **Claude Code** that plays subtle, contextual audio cues at every beat of your workflow — from launch chimes to thinking tickers, test error stings, and victory fanfares.
+A free, open-source **Claude Code plugin** that plays a notification sound when Claude finishes, hits an error, runs a tool, or needs permission — powered by native **Claude Code hooks** with zero terminal lag.
 
-[![Live Demo](https://img.shields.io/badge/Live_Soundboard-claudetones.vercel.app-6366f1?style=for-the-badge&logo=vercel)](https://claudetones.vercel.app/)
+[![Website](https://img.shields.io/badge/Website-www.claudetones.com-d97757?style=for-the-badge)](https://www.claudetones.com/)
+[![Pack Studio](https://img.shields.io/badge/Pack_Studio-Build_Custom_Packs-6366f1?style=for-the-badge)](https://www.claudetones.com/studio)
 [![License: MIT](https://img.shields.io/badge/License-MIT-10b981?style=for-the-badge)](LICENSE)
 [![Claude Code Plugin](https://img.shields.io/badge/Claude_Code-Plugin-f97316?style=for-the-badge)](https://docs.anthropic.com/en/docs/agents-and-tools/claude-code)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-blue?style=for-the-badge)](https://github.com/parjanyaacoder/claudetones/pulls)
 
 <br/>
 
-**[Audition the Interactive Soundboard →](https://claudetones.vercel.app/)**
+**[Audition the Interactive Soundboard & Pack Studio at www.claudetones.com →](https://www.claudetones.com/)**
 
 </div>
 
@@ -30,7 +31,7 @@ claude plugin marketplace add parjanyaacoder/claudetones && claude plugin instal
 Alternatively, install via the 1-line bootstrap script:
 
 ```bash
-curl -fsSL https://claudetones.vercel.app/install.sh | bash
+curl -fsSL https://www.claudetones.com/install.sh | bash
 ```
 
 That's it. Next time you start `claude`, you'll hear the startup chime.
