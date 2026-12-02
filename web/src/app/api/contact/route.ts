@@ -100,20 +100,23 @@ export async function POST(req: Request) {
     const emailTo = process.env.CONTACT_TO_EMAIL
     if (resendKey && emailTo) {
       const emailFrom = process.env.EMAIL_FROM || 'Claudetones <onboarding@resend.dev>'
-      fetch('https://api.resend.com/emails', {
-        method: 'POST',
-        headers: {
-          'content-type': 'application/json',
-          Authorization: `Bearer ${resendKey}`,
-        },
-        body: JSON.stringify({
-          from: emailFrom,
-          to: [emailTo],
-          reply_to: email,
-          subject: `[Claudetones Contact · ${topic}] from ${name}`,
-          text: `From: ${name} <${email}>\nTopic: ${topic}\nWaitlist Opt-In: ${joinWaitlist ? 'Yes' : 'No'}\n\n${message}`,
-        }),
-      }).catch(() => {})
+      try {
+        await fetch('https://api.resend.com/emails', {
+          method: 'POST',
+          headers: {
+            'content-type': 'application/json',
+            Authorization: `Bearer ${resendKey}`,
+          },
+          body: JSON.stringify({
+            from: emailFrom,
+            to: [emailTo],
+            reply_to: email,
+            subject: `[Claudetones Contact · ${topic}] from ${name}`,
+            text: `From: ${name} <${email}>\nTopic: ${topic}\nWaitlist Opt-In: ${joinWaitlist ? 'Yes' : 'No'}\n\n${message}`,
+          }),
+          signal: AbortSignal.timeout(4000),
+        })
+      } catch {}
     }
 
     return NextResponse.json({

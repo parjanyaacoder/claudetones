@@ -65,6 +65,9 @@ export async function POST(req: Request) {
       )
     }
 
+    let count = 0
+    let alreadyJoined = false
+
     const sql = await ensureTables()
     if (sql) {
       const inserted = await sql`
@@ -74,13 +77,31 @@ export async function POST(req: Request) {
         RETURNING id
       `
       const countRows = await sql`SELECT COUNT(*)::int AS count FROM waitlist`
-      const count = countRows[0]?.count ?? 0
-      const alreadyJoined = inserted.length === 0
+      count = countRows[0]?.count ?? 0
+      alreadyJoined = inserted.length === 0
+    } else {
+      // Local / fallback when DATABASE_URL is not set
+      const entries = await loadLocalEntries()
+      const existing = entries.find((e) => e.email === rawEmail)
+      if (existing) {
+        alreadyJoined = true
+        count = entries.length
+      } else {
+        entries.push({
+          email: rawEmail,
+          source,
+          createdAt: new Date().toISOString(),
+        })
+        await saveLocalEntries(entries)
+        count = entries.length
+      }
+    }
 
-      // Optional Resend notification to owner when configured
-      if (!alreadyJoined && process.env.RESEND_API_KEY && process.env.CONTACT_TO_EMAIL) {
-        const emailFrom = process.env.EMAIL_FROM || 'Claudetones <onboarding@resend.dev>'
-        fetch('https://api.resend.com/emails', {
+    // Optional Resend notification to owner when configured
+    if (!alreadyJoined && process.env.RESEND_API_KEY && process.env.CONTACT_TO_EMAIL) {
+      const emailFrom = process.env.EMAIL_FROM || 'Claudetones <onboarding@resend.dev>'
+      try {
+        await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: {
             'content-type': 'application/json',
@@ -92,43 +113,18 @@ export async function POST(req: Request) {
             subject: `[Claudetones Waitlist] New signup (#${count})`,
             text: `Email: ${rawEmail}\nSource: ${source}\nTotal waitlist signups: ${count}`,
           }),
-        }).catch(() => {})
-      }
-
-      return NextResponse.json({
-        ok: true,
-        alreadyJoined,
-        count,
-        message: alreadyJoined
-          ? "You're already on the waitlist!"
-          : "You're on the waitlist! We'll notify you as soon as it drops.",
-      })
+          signal: AbortSignal.timeout(4000),
+        })
+      } catch {}
     }
-
-    // Local development fallback when DATABASE_URL is not set
-    const entries = await loadLocalEntries()
-    const existing = entries.find((e) => e.email === rawEmail)
-    if (existing) {
-      return NextResponse.json({
-        ok: true,
-        alreadyJoined: true,
-        count: entries.length,
-        message: "You're already on the waitlist!",
-      })
-    }
-
-    entries.push({
-      email: rawEmail,
-      source,
-      createdAt: new Date().toISOString(),
-    })
-    await saveLocalEntries(entries)
 
     return NextResponse.json({
       ok: true,
-      alreadyJoined: false,
-      count: entries.length,
-      message: "You're on the waitlist! We'll notify you as soon as it drops.",
+      alreadyJoined,
+      count,
+      message: alreadyJoined
+        ? "You're already on the waitlist!"
+        : "You're on the waitlist! We'll notify you as soon as it drops.",
     })
   } catch (err: any) {
     return NextResponse.json(
