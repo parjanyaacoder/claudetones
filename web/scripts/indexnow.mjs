@@ -7,6 +7,8 @@ const KEY_LOCATION = `https://${HOST}/${KEY}.txt`
 const DEFAULT_URLS = [
   `https://${HOST}/`,
   `https://${HOST}/studio`,
+  `https://${HOST}/waitlist`,
+  `https://${HOST}/contact`,
 ]
 
 const cliUrls = process.argv.slice(2).filter(Boolean)

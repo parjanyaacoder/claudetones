@@ -99,6 +99,13 @@ export default function Home() {
                 <span>Pack Studio</span>
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-primary-container/20 text-primary-container font-semibold">New</span>
               </Link>
+              <Link
+                href="/waitlist"
+                className="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors text-body-sm font-body-sm flex items-center gap-1.5"
+              >
+                <span>Waitlist</span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#61C554]/15 text-[#61C554] font-semibold">Soon</span>
+              </Link>
               <a
                 href="#slash-commands"
                 onClick={(e) => scrollToAnchor(e, 'slash-commands')}
@@ -143,6 +150,13 @@ export default function Home() {
             >
               Live Demo
             </a>
+
+            <Link
+              href="/contact"
+              className="hidden sm:inline-flex items-center justify-center px-3 sm:px-3.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-tertiary-fixed text-xs font-mono transition-colors border border-outline-variant/30 whitespace-nowrap shrink-0"
+            >
+              Contact Us
+            </Link>
           </div>
         </div>
 
@@ -171,6 +185,14 @@ export default function Home() {
               <span>Pack Studio</span>
               <span className="px-1.5 py-0.5 rounded text-[10px] bg-primary-container/20 text-primary-container font-semibold">New</span>
             </Link>
+            <Link
+              href="/waitlist"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-between py-1.5 text-on-surface-variant hover:text-primary-container transition-colors"
+            >
+              <span>Waitlist</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#61C554]/15 text-[#61C554] font-semibold">Soon</span>
+            </Link>
             <a
               href="#slash-commands"
               onClick={(e) => scrollToAnchor(e, 'slash-commands')}
@@ -178,6 +200,13 @@ export default function Home() {
             >
               Slash Commands
             </a>
+            <Link
+              href="/contact"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-1.5 text-on-surface-variant hover:text-primary-container transition-colors"
+            >
+              Contact
+            </Link>
           </div>
         )}
       </header>
@@ -521,6 +550,28 @@ export default function Home() {
           </div>
         </section>
 
+        {/* COMING NEXT: WAITLIST TEASER */}
+        <section className="max-w-6xl mx-auto px-6 lg:px-12 pb-10">
+          <div className="bg-surface-container-low rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 border border-[#61C554]/25 shadow-lg">
+            <div className="space-y-1.5 text-center md:text-left">
+              <div className="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-[#61C554]/10 border border-[#61C554]/30 text-[#61C554] font-mono text-[11px] font-semibold">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#61C554] animate-pulse" />
+                <span>COMING SOON</span>
+              </div>
+              <h2 className="font-headline-md text-xl sm:text-2xl text-on-surface leading-snug">
+                Something new for <span className="italic text-primary-container">Claude Code</span> is on the way.
+              </h2>
+            </div>
+            <Link
+              href="/waitlist"
+              className="px-5 py-3 rounded-xl bg-surface-container-high hover:bg-primary-container text-tertiary-fixed hover:text-on-primary-container border border-primary-container/40 font-label-md text-label-md transition-all cursor-pointer font-semibold shrink-0 flex items-center gap-2 shadow-md"
+            >
+              <span className="material-symbols-outlined text-[18px]">notifications</span>
+              <span>Join Waitlist</span>
+            </Link>
+          </div>
+        </section>
+
         {/* BOTTOM CALLOUT BANNER */}
         <section className="max-w-6xl mx-auto px-6 lg:px-12 pb-24">
           <div className="bg-surface-container rounded-3xl p-8 sm:p-12 flex flex-col md:flex-row items-center justify-between gap-8 shadow-xl border border-outline-variant/20">
@@ -585,6 +636,9 @@ export default function Home() {
               <Link href="/studio" className="hover:text-on-surface transition-colors">
                 Pack Studio
               </Link>
+              <Link href="/waitlist" className="hover:text-on-surface transition-colors text-[#61C554]">
+                Waitlist
+              </Link>
               <a
                 href="#slash-commands"
                 onClick={(e) => scrollToAnchor(e, 'slash-commands')}
@@ -592,6 +646,9 @@ export default function Home() {
               >
                 Slash Commands
               </a>
+              <Link href="/contact" className="hover:text-on-surface transition-colors">
+                Contact
+              </Link>
               <a
                 href={GITHUB_URL}
                 target="_blank"

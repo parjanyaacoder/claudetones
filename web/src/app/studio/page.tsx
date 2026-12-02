@@ -238,6 +238,13 @@ export default function StudioPage() {
                 <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-primary-container/20 text-primary-container font-semibold">New</span>
               </Link>
               <Link
+                href="/waitlist"
+                className="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors text-body-sm font-body-sm flex items-center gap-1.5"
+              >
+                <span>Waitlist</span>
+                <span className="px-1.5 py-0.5 rounded text-[10px] font-mono bg-[#61C554]/15 text-[#61C554] font-semibold">Soon</span>
+              </Link>
+              <Link
                 href="/#slash-commands"
                 className="px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-colors text-body-sm font-body-sm"
               >
@@ -280,6 +287,13 @@ export default function StudioPage() {
             >
               Export Soundpack
             </button>
+
+            <Link
+              href="/contact"
+              className="hidden sm:inline-flex items-center justify-center px-3.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-tertiary-fixed text-xs font-mono transition-colors border border-outline-variant/30 whitespace-nowrap shrink-0"
+            >
+              Contact Us
+            </Link>
           </div>
         </div>
 
@@ -316,11 +330,26 @@ export default function StudioPage() {
               <span className="px-1.5 py-0.5 rounded text-[10px] bg-primary-container/20 text-primary-container font-semibold">New</span>
             </Link>
             <Link
+              href="/waitlist"
+              onClick={() => setMobileMenuOpen(false)}
+              className="flex items-center justify-between py-1.5 text-on-surface-variant hover:text-primary-container transition-colors"
+            >
+              <span>Waitlist</span>
+              <span className="px-1.5 py-0.5 rounded text-[10px] bg-[#61C554]/15 text-[#61C554] font-semibold">Soon</span>
+            </Link>
+            <Link
               href="/#slash-commands"
               onClick={() => setMobileMenuOpen(false)}
               className="block py-1.5 text-on-surface-variant hover:text-primary-container transition-colors"
             >
               Slash Commands
+            </Link>
+            <Link
+              href="/contact"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-1.5 text-on-surface-variant hover:text-primary-container transition-colors"
+            >
+              Contact
             </Link>
           </div>
         )}
