@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { readFile, writeFile, mkdir } from 'fs/promises'
 import { existsSync } from 'fs'
 import { join } from 'path'
+import { ensureTables } from '@/lib/db'
 
 type ContactSubmission = {
   id: string
@@ -18,7 +19,7 @@ const CONTACTS_FILE = join(DATA_DIR, 'contacts.json')
 const WAITLIST_FILE = join(DATA_DIR, 'waitlist.json')
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-async function appendJson<T>(filePath: string, item: T, dedupeFn?: (existing: T[]) => boolean) {
+async function appendLocalJson<T>(filePath: string, item: T, dedupeFn?: (existing: T[]) => boolean) {
   try {
     if (!existsSync(DATA_DIR)) {
       await mkdir(DATA_DIR, { recursive: true })
@@ -57,35 +58,48 @@ export async function POST(req: Request) {
       )
     }
 
-    const submission: ContactSubmission = {
-      id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-      name,
-      email,
-      topic,
-      message,
-      joinWaitlist,
-      createdAt: new Date().toISOString(),
+    const id = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
+    const createdAt = new Date().toISOString()
+
+    const sql = await ensureTables()
+    if (sql) {
+      await sql`
+        INSERT INTO contacts (id, name, email, topic, message, join_waitlist, created_at)
+        VALUES (${id}, ${name}, ${email}, ${topic}, ${message}, ${joinWaitlist}, ${createdAt})
+      `
+      if (joinWaitlist) {
+        await sql`
+          INSERT INTO waitlist (email, source)
+          VALUES (${email}, 'contact-form')
+          ON CONFLICT (email) DO NOTHING
+        `
+      }
+    } else {
+      // Local development fallback when DATABASE_URL is not set
+      const submission: ContactSubmission = {
+        id,
+        name,
+        email,
+        topic,
+        message,
+        joinWaitlist,
+        createdAt,
+      }
+      await appendLocalJson(CONTACTS_FILE, submission)
+      if (joinWaitlist) {
+        await appendLocalJson(
+          WAITLIST_FILE,
+          { email, source: 'contact-form', createdAt },
+          (existing: any[]) => existing.some((e) => e.email === email)
+        )
+      }
     }
 
-    await appendJson(CONTACTS_FILE, submission)
-
-    if (joinWaitlist) {
-      await appendJson(
-        WAITLIST_FILE,
-        {
-          email,
-          source: 'contact-form',
-          createdAt: submission.createdAt,
-        },
-        (existing: any[]) => existing.some((e) => e.email === email)
-      )
-    }
-
-    // Optional Resend email forwarding when configured
+    // Optional Resend email forwarding when RESEND_API_KEY + CONTACT_TO_EMAIL are configured
     const resendKey = process.env.RESEND_API_KEY
-    const emailFrom = process.env.EMAIL_FROM || 'claudetones <hello@claudetones.com>'
     const emailTo = process.env.CONTACT_TO_EMAIL
     if (resendKey && emailTo) {
+      const emailFrom = process.env.EMAIL_FROM || 'Claudetones <onboarding@resend.dev>'
       fetch('https://api.resend.com/emails', {
         method: 'POST',
         headers: {
@@ -104,7 +118,7 @@ export async function POST(req: Request) {
 
     return NextResponse.json({
       ok: true,
-      id: submission.id,
+      id,
       message: 'Message received! Thanks for reaching out — we will get back to you soon.',
     })
   } catch (err: any) {
