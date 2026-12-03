@@ -183,18 +183,6 @@ class AudioEngine {
       playPromise
         .then(() => {
           this.notify()
-          // Ping telemetry backend
-          try {
-            fetch('/api/telemetry', {
-              method: 'POST',
-              headers: { 'content-type': 'application/json' },
-              body: JSON.stringify({
-                event: type,
-                clip: targetSrc.replace('/sounds/', ''),
-                platform: 'web',
-              }),
-            }).catch(() => {})
-          } catch {}
         })
         .catch((err) => {
           console.warn('Playback prevented:', err)
