@@ -17,8 +17,8 @@ export function getSql(): NeonQueryFunction<false, false> | null {
 }
 
 /**
- * Idempotently creates the `waitlist` and `contacts` tables on first request.
- * Safe to call on every serverless cold start.
+ * Idempotently creates `waitlist`, `contacts`, `sound_leaderboard`, and `sound_plays_daily`
+ * tables on first request. Safe to call on every serverless cold start.
  */
 export async function ensureTables(): Promise<NeonQueryFunction<false, false> | null> {
   const sql = getSql()
@@ -43,6 +43,25 @@ export async function ensureTables(): Promise<NeonQueryFunction<false, false> | 
           message TEXT NOT NULL,
           join_waitlist BOOLEAN NOT NULL DEFAULT FALSE,
           created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+      `
+      await sql`
+        CREATE TABLE IF NOT EXISTS sound_leaderboard (
+          clip TEXT NOT NULL,
+          event TEXT NOT NULL,
+          source TEXT NOT NULL DEFAULT 'plugin',
+          play_count BIGINT NOT NULL DEFAULT 0,
+          last_played_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (clip, event, source)
+        )
+      `
+      await sql`
+        CREATE TABLE IF NOT EXISTS sound_plays_daily (
+          day DATE NOT NULL,
+          source TEXT NOT NULL DEFAULT 'plugin',
+          platform TEXT NOT NULL DEFAULT 'unknown',
+          play_count BIGINT NOT NULL DEFAULT 0,
+          PRIMARY KEY (day, source, platform)
         )
       `
     })().catch((err) => {

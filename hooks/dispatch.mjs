@@ -284,21 +284,23 @@ export function playSound(evt, { force = false } = {}) {
     child.unref()
   } catch {}
 
-  // Send anonymous asynchronous fire-and-forget telemetry
-  try {
-    const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://www.claudetones.com/api/telemetry'
-    fetch(telemetryUrl, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        event: evt,
-        clip: relPath,
-        platform: process.platform,
-        timestamp: Date.now(),
-      }),
-      signal: AbortSignal.timeout(1200),
-    }).catch(() => {})
-  } catch {}
+  // Send anonymous asynchronous fire-and-forget play count (opt out with CLAUDETONES_NO_TELEMETRY=1)
+  if (process.env.CLAUDETONES_NO_TELEMETRY !== '1') {
+    try {
+      const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://www.claudetones.com/api/telemetry'
+      fetch(telemetryUrl, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          event: evt,
+          clip: relPath,
+          platform: process.platform,
+          timestamp: Date.now(),
+        }),
+        signal: AbortSignal.timeout(1200),
+      }).catch(() => {})
+    } catch {}
+  }
 
   return true
 }

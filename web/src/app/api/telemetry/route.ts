@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getTelemetryStats, recordEvent } from '@/lib/telemetry-store'
+import { getTelemetryStats, recordEvent, type TelemetrySource } from '@/lib/telemetry-store'
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -11,9 +11,14 @@ export function OPTIONS() {
   return new Response(null, { status: 204, headers: CORS })
 }
 
-export async function GET() {
+export async function GET(req: Request) {
   try {
-    const stats = await getTelemetryStats()
+    const { searchParams } = new URL(req.url)
+    const rawSource = searchParams.get('source')
+    const source: TelemetrySource =
+      rawSource === 'plugin' || rawSource === 'web' ? rawSource : 'all'
+
+    const stats = await getTelemetryStats(source)
     return NextResponse.json(stats, { headers: CORS })
   } catch (err: any) {
     return NextResponse.json(

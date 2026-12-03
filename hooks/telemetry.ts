@@ -25,7 +25,7 @@ export function recordTelemetry(
     const line = `[${time}] [${event.toUpperCase().padEnd(18)}] ${action.padEnd(18)} | sound: ${sound} (prio: ${priority}, elapsed: ${elapsedMs}ms) ${details}\n`
     appendFileSync(LOG_FILE, line)
 
-    if (action === 'PLAYED') {
+    if (action === 'PLAYED' && process.env.CLAUDETONES_NO_TELEMETRY !== '1') {
       const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://www.claudetones.com/api/telemetry'
       fetch(telemetryUrl, {
         method: 'POST',

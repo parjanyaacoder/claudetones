@@ -315,8 +315,8 @@ export default function Home() {
               <span className="font-body-sm text-body-sm text-on-surface-variant">DSP Dispatch Latency</span>
             </div>
             <div className="flex flex-col items-center text-center">
-              <span className="font-label-md text-label-md text-tertiary-fixed font-semibold">100% Offline</span>
-              <span className="font-body-sm text-body-sm text-on-surface-variant">Zero Cloud Telemetry</span>
+              <span className="font-label-md text-label-md text-tertiary-fixed font-semibold">Local Playback</span>
+              <span className="font-body-sm text-body-sm text-on-surface-variant">Zero Code or Prompts Sent</span>
             </div>
             <div className="flex flex-col items-center text-center">
               <span className="font-label-md text-label-md text-tertiary-fixed font-semibold">Native Audio</span>
@@ -364,9 +364,11 @@ export default function Home() {
               <div className="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-primary-container">
                 <span className="material-symbols-outlined text-[28px]">shield</span>
               </div>
-              <h3 className="font-headline-sm text-headline-sm text-tertiary-fixed">100% Offline &amp; Private</h3>
+              <h3 className="font-headline-sm text-headline-sm text-tertiary-fixed">Private by Design</h3>
               <p className="font-body-sm text-body-sm text-on-surface-variant leading-relaxed">
-                Zero outbound sockets, zero external telemetry. All sound assets run entirely locally on your hardware.
+                Audio plays 100% locally on your hardware. Only anonymous clip/event play counts are aggregated for
+                sound leaderboards — never code, prompts, or file paths (opt out anytime via{' '}
+                <code className="text-tertiary-fixed font-code">CLAUDETONES_NO_TELEMETRY=1</code>).
               </p>
             </div>
           </div>
@@ -663,7 +665,7 @@ export default function Home() {
 
           <div className="pt-6 mt-6 border-t border-[#2E2B28]/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] font-mono text-outline">
             <span>© 2026 Claudetones • Open-source Claude Code plugin</span>
-            <span>MIT Licensed • Zero Cloud Telemetry</span>
+            <span>MIT Licensed • 100% Free &amp; Open Source</span>
           </div>
         </div>
       </footer>

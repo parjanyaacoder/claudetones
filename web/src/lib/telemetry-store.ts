@@ -1,145 +1,280 @@
 import { readFile, writeFile, mkdir } from 'fs/promises'
 import { join } from 'path'
 import { existsSync } from 'fs'
+import { ensureTables } from '@/lib/db'
 
-export type TelemetryLog = {
-  id: string
-  event: string
-  clip: string
-  platform?: string
-  timestamp: number
-  country?: string
-}
+export type TelemetrySource = 'all' | 'plugin' | 'web'
 
 export type TelemetryStats = {
+  storage: 'neon' | 'local'
+  source: TelemetrySource
   totalPlays: number
+  pluginPlays: number
+  webPlays: number
   todayPlays: number
-  activeSessions: number
-  recentEvents: TelemetryLog[]
   topClips: { clip: string; count: number }[]
+  topEvents: { event: string; count: number }[]
   eventBreakdown: Record<string, number>
+  platformBreakdown: Record<string, number>
+}
+
+type LocalStore = {
+  // key: `${source}|${event}|${clip}` -> count
+  counts: Record<string, number>
+  platforms: Record<string, number>
+  daily: Record<string, number> // `${YYYY-MM-DD}|${source}` -> count
 }
 
 const DATA_DIR = join(process.cwd(), '.data')
 const TELEMETRY_FILE = join(DATA_DIR, 'telemetry.json')
 
-// Initial seed baseline so the Live TV dashboard always shows healthy live metrics
-const INITIAL_BASELINE_EVENTS: TelemetryLog[] = [
-  { id: 't-1', event: 'session_start', clip: 'windows-xp-startup.mp3', platform: 'darwin', timestamp: Date.now() - 3400 },
-  { id: 't-2', event: 'reasoning', clip: 'c418-stranger-think.mp3', platform: 'linux', timestamp: Date.now() - 7200 },
-  { id: 't-3', event: 'terminal_command', clip: 'keyboard-click.mp3', platform: 'darwin', timestamp: Date.now() - 11000 },
-  { id: 't-4', event: 'file_edit', clip: 'pro-tool-call.mp3', platform: 'win32', timestamp: Date.now() - 15000 },
-  { id: 't-5', event: 'git_commit', clip: 'confetti-pop-sound-effect.mp3', platform: 'darwin', timestamp: Date.now() - 21000 },
-  { id: 't-6', event: 'done', clip: 'gta-san-andreas-mission-complete.mp3', platform: 'darwin', timestamp: Date.now() - 27000 },
-  { id: 't-7', event: 'subagent_spawn', clip: 'dbz-teleport.mp3', platform: 'linux', timestamp: Date.now() - 32000 },
-  { id: 't-8', event: 'mcp_connect', clip: 'the-bluetooth-device-its-connected-succesfull.mp3', platform: 'darwin', timestamp: Date.now() - 41000 },
-]
+let localCache: LocalStore | null = null
 
-type StoreData = {
-  totalPlays: number
-  eventBreakdown: Record<string, number>
-  clipBreakdown: Record<string, number>
-  recentEvents: TelemetryLog[]
-}
-
-// In-memory cache for ultra-fast serverless response
-let memoryStore: StoreData | null = null
-
-async function loadStore(): Promise<StoreData> {
-  if (memoryStore) return memoryStore
-
+async function loadLocalStore(): Promise<LocalStore> {
+  if (localCache) return localCache
   try {
     if (existsSync(TELEMETRY_FILE)) {
       const raw = await readFile(TELEMETRY_FILE, 'utf8')
-      memoryStore = JSON.parse(raw) as StoreData
-      return memoryStore
+      const parsed = JSON.parse(raw)
+      if (parsed && typeof parsed.counts === 'object') {
+        localCache = {
+          counts: parsed.counts || {},
+          platforms: parsed.platforms || {},
+          daily: parsed.daily || {},
+        }
+        return localCache
+      }
     }
   } catch {}
 
-  // Initialize with seed
-  memoryStore = {
-    totalPlays: 14820,
-    eventBreakdown: {
-      session_start: 1820,
-      reasoning: 3410,
-      terminal_command: 4120,
-      file_edit: 2190,
-      git_commit: 840,
-      done: 1650,
-      error: 410,
-      subagent_spawn: 380,
-    },
-    clipBreakdown: {
-      'windows-xp-startup.mp3': 1820,
-      'gta-san-andreas-mission-complete.mp3': 1650,
-      'keyboard-click.mp3': 4120,
-      'pro-tool-call.mp3': 2190,
-      'confetti-pop-sound-effect.mp3': 840,
-      'c418-stranger-think.mp3': 1200,
-      'dbz-teleport.mp3': 380,
-      'error.wav': 410,
-    },
-    recentEvents: INITIAL_BASELINE_EVENTS,
-  }
-
-  return memoryStore
+  localCache = { counts: {}, platforms: {}, daily: {} }
+  return localCache
 }
 
-async function persistStore(): Promise<void> {
-  if (!memoryStore) return
+async function saveLocalStore(store: LocalStore): Promise<void> {
   try {
     if (!existsSync(DATA_DIR)) {
       await mkdir(DATA_DIR, { recursive: true })
     }
-    await writeFile(TELEMETRY_FILE, JSON.stringify(memoryStore, null, 2), 'utf8')
+    await writeFile(TELEMETRY_FILE, JSON.stringify(store, null, 2), 'utf8')
   } catch {}
+}
+
+function normalizeClip(raw: string): string {
+  return String(raw || 'ring.wav')
+    .trim()
+    .replace(/^\/?sounds\//, '')
+    .slice(0, 160) || 'ring.wav'
+}
+
+function normalizeEvent(raw: string): string {
+  return String(raw || 'unknown')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_:-]/g, '')
+    .slice(0, 60) || 'unknown'
+}
+
+function normalizePlatform(raw?: string): string {
+  const cleaned = String(raw || 'unknown')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9_-]/g, '')
+    .slice(0, 32)
+  return cleaned || 'unknown'
 }
 
 export async function recordEvent(data: {
   event: string
   clip: string
   platform?: string
-}): Promise<{ ok: boolean; totalPlays: number }> {
-  const store = await loadStore()
+}): Promise<{ ok: boolean; storage: 'neon' | 'local'; source: 'plugin' | 'web'; clip: string; event: string }> {
+  const event = normalizeEvent(data.event)
+  const clip = normalizeClip(data.clip)
+  const platform = normalizePlatform(data.platform)
+  const source: 'plugin' | 'web' = platform === 'web' ? 'web' : 'plugin'
 
-  store.totalPlays += 1
+  const sql = await ensureTables()
+  if (sql) {
+    await Promise.all([
+      sql`
+        INSERT INTO sound_leaderboard (clip, event, source, play_count, last_played_at)
+        VALUES (${clip}, ${event}, ${source}, 1, NOW())
+        ON CONFLICT (clip, event, source)
+        DO UPDATE SET
+          play_count = sound_leaderboard.play_count + 1,
+          last_played_at = NOW()
+      `,
+      sql`
+        INSERT INTO sound_plays_daily (day, source, platform, play_count)
+        VALUES (CURRENT_DATE, ${source}, ${platform}, 1)
+        ON CONFLICT (day, source, platform)
+        DO UPDATE SET
+          play_count = sound_plays_daily.play_count + 1
+      `,
+    ])
 
-  const ev = data.event || 'unknown'
-  store.eventBreakdown[ev] = (store.eventBreakdown[ev] || 0) + 1
-
-  const cleanClip = (data.clip || 'ring.wav').replace(/^sounds\//, '')
-  store.clipBreakdown[cleanClip] = (store.clipBreakdown[cleanClip] || 0) + 1
-
-  const logEntry: TelemetryLog = {
-    id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-    event: ev,
-    clip: cleanClip,
-    platform: data.platform || 'darwin',
-    timestamp: Date.now(),
+    return { ok: true, storage: 'neon', source, clip, event }
   }
 
-  store.recentEvents = [logEntry, ...store.recentEvents.slice(0, 49)]
+  // Local dev fallback when DATABASE_URL is not configured
+  const store = await loadLocalStore()
+  const key = `${source}|${event}|${clip}`
+  store.counts[key] = (store.counts[key] || 0) + 1
+  store.platforms[platform] = (store.platforms[platform] || 0) + 1
+  const today = new Date().toISOString().slice(0, 10)
+  const dayKey = `${today}|${source}`
+  store.daily[dayKey] = (store.daily[dayKey] || 0) + 1
+  await saveLocalStore(store)
 
-  // Non-blocking file write
-  persistStore().catch(() => {})
-
-  return { ok: true, totalPlays: store.totalPlays }
+  return { ok: true, storage: 'local', source, clip, event }
 }
 
-export async function getTelemetryStats(): Promise<TelemetryStats> {
-  const store = await loadStore()
+export async function getTelemetryStats(source: TelemetrySource = 'all'): Promise<TelemetryStats> {
+  const sql = await ensureTables()
 
-  const topClips = Object.entries(store.clipBreakdown)
+  if (sql) {
+    const [totalsRows, todayRows, topClipsRows, eventRows, platformRows] = await Promise.all([
+      sql`
+        SELECT source, COALESCE(SUM(play_count), 0)::bigint AS total
+        FROM sound_leaderboard
+        GROUP BY source
+      `,
+      source === 'all'
+        ? sql`
+            SELECT COALESCE(SUM(play_count), 0)::bigint AS today
+            FROM sound_plays_daily
+            WHERE day = CURRENT_DATE
+          `
+        : sql`
+            SELECT COALESCE(SUM(play_count), 0)::bigint AS today
+            FROM sound_plays_daily
+            WHERE day = CURRENT_DATE AND source = ${source}
+          `,
+      source === 'all'
+        ? sql`
+            SELECT clip, SUM(play_count)::bigint AS count
+            FROM sound_leaderboard
+            GROUP BY clip
+            ORDER BY count DESC
+            LIMIT 25
+          `
+        : sql`
+            SELECT clip, SUM(play_count)::bigint AS count
+            FROM sound_leaderboard
+            WHERE source = ${source}
+            GROUP BY clip
+            ORDER BY count DESC
+            LIMIT 25
+          `,
+      source === 'all'
+        ? sql`
+            SELECT event, SUM(play_count)::bigint AS count
+            FROM sound_leaderboard
+            GROUP BY event
+            ORDER BY count DESC
+          `
+        : sql`
+            SELECT event, SUM(play_count)::bigint AS count
+            FROM sound_leaderboard
+            WHERE source = ${source}
+            GROUP BY event
+            ORDER BY count DESC
+          `,
+      sql`
+        SELECT platform, SUM(play_count)::bigint AS count
+        FROM sound_plays_daily
+        GROUP BY platform
+        ORDER BY count DESC
+      `,
+    ])
+
+    let pluginPlays = 0
+    let webPlays = 0
+    for (const row of totalsRows) {
+      if (row.source === 'plugin') pluginPlays = Number(row.total || 0)
+      if (row.source === 'web') webPlays = Number(row.total || 0)
+    }
+
+    const totalPlays =
+      source === 'plugin' ? pluginPlays : source === 'web' ? webPlays : pluginPlays + webPlays
+    const todayPlays = Number(todayRows[0]?.today || 0)
+
+    const topClips = topClipsRows.map((r) => ({
+      clip: String(r.clip),
+      count: Number(r.count || 0),
+    }))
+
+    const topEvents = eventRows.map((r) => ({
+      event: String(r.event),
+      count: Number(r.count || 0),
+    }))
+
+    const eventBreakdown: Record<string, number> = {}
+    for (const ev of topEvents) {
+      eventBreakdown[ev.event] = ev.count
+    }
+
+    const platformBreakdown: Record<string, number> = {}
+    for (const row of platformRows) {
+      platformBreakdown[String(row.platform)] = Number(row.count || 0)
+    }
+
+    return {
+      storage: 'neon',
+      source,
+      totalPlays,
+      pluginPlays,
+      webPlays,
+      todayPlays,
+      topClips,
+      topEvents,
+      eventBreakdown,
+      platformBreakdown,
+    }
+  }
+
+  // Local dev fallback
+  const store = await loadLocalStore()
+  let pluginPlays = 0
+  let webPlays = 0
+  const clipMap: Record<string, number> = {}
+  const eventMap: Record<string, number> = {}
+
+  for (const [key, count] of Object.entries(store.counts)) {
+    const [src, ev, clip] = key.split('|')
+    if (src === 'plugin') pluginPlays += count
+    if (src === 'web') webPlays += count
+    if (source !== 'all' && src !== source) continue
+    if (clip) clipMap[clip] = (clipMap[clip] || 0) + count
+    if (ev) eventMap[ev] = (eventMap[ev] || 0) + count
+  }
+
+  const today = new Date().toISOString().slice(0, 10)
+  const todayPlays =
+    source === 'all'
+      ? (store.daily[`${today}|plugin`] || 0) + (store.daily[`${today}|web`] || 0)
+      : store.daily[`${today}|${source}`] || 0
+
+  const topClips = Object.entries(clipMap)
     .sort((a, b) => b[1] - a[1])
-    .slice(0, 8)
+    .slice(0, 25)
     .map(([clip, count]) => ({ clip, count }))
 
+  const topEvents = Object.entries(eventMap)
+    .sort((a, b) => b[1] - a[1])
+    .map(([event, count]) => ({ event, count }))
+
   return {
-    totalPlays: store.totalPlays,
-    todayPlays: Math.round(store.totalPlays * 0.18) + (store.recentEvents.length * 3),
-    activeSessions: 42 + Math.floor((store.totalPlays % 50) / 2),
-    recentEvents: store.recentEvents,
+    storage: 'local',
+    source,
+    totalPlays: source === 'plugin' ? pluginPlays : source === 'web' ? webPlays : pluginPlays + webPlays,
+    pluginPlays,
+    webPlays,
+    todayPlays,
     topClips,
-    eventBreakdown: store.eventBreakdown,
+    topEvents,
+    eventBreakdown: eventMap,
+    platformBreakdown: { ...store.platforms },
   }
 }
