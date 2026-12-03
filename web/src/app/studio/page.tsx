@@ -33,22 +33,69 @@ export default function StudioPage() {
     setVisibleCount(60)
   }, [category, searchQuery])
 
-  // Event Mapping State: map eventId -> toneId
+  // Event Mapping State: map eventId -> toneId ('' means keep plugin default)
   const [eventMapping, setEventMapping] = useState<Record<string, string>>(() => {
     const initial: Record<string, string> = {}
     AGENT_EVENTS.forEach((ev, idx) => {
-      initial[ev.id] = STUDIO_TONES[idx % STUDIO_TONES.length]?.id || 'tone-1'
+      initial[ev.id] = STUDIO_TONES[idx % STUDIO_TONES.length]?.id || ''
     })
     return initial
   })
 
-  // Export State
+  // Export & Pack Code Publish State
   const [packName, setPackName] = useState('arcade-flow')
   const [authorName, setAuthorName] = useState('community-dev')
   const [isExporting, setIsExporting] = useState(false)
+  const [isPublishing, setIsPublishing] = useState(false)
+  const [publishedPack, setPublishedPack] = useState<{
+    code: string
+    command: string
+    eventCount: number
+  } | null>(null)
+  const [publishError, setPublishError] = useState('')
   const [showCliModal, setShowCliModal] = useState(false)
   const [copiedCli, setCopiedCli] = useState(false)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
+  // Reset published code if user edits pack name or mapping
+  useEffect(() => {
+    setPublishedPack(null)
+    setPublishError('')
+  }, [packName, authorName, eventMapping])
+
+  // Load shared pack if ?pack=CODE is in the URL
+  useEffect(() => {
+    if (typeof window === 'undefined') return
+    const code = new URLSearchParams(window.location.search).get('pack')
+    if (!code) return
+    fetch(`/api/packs/${encodeURIComponent(code)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!data?.pack?.events) return
+        const loaded = data.pack
+        setPackName(loaded.name || 'shared-pack')
+        setAuthorName(loaded.author || 'community-dev')
+        const nextMap: Record<string, string> = {}
+        const nextSelected = new Set<string>()
+        for (const ev of AGENT_EVENTS) {
+          const clip = loaded.events[ev.pluginEvent]
+          if (clip) {
+            const filename = String(clip).replace(/^\/?sounds\//, '')
+            const matched = STUDIO_TONES.find((t) => t.filename === filename)
+            if (matched) {
+              nextMap[ev.id] = matched.id
+              nextSelected.add(matched.id)
+              continue
+            }
+          }
+          nextMap[ev.id] = ''
+        }
+        if (nextSelected.size > 0) setSelectedIds(nextSelected)
+        setEventMapping(nextMap)
+        setActiveStep(2)
+      })
+      .catch(() => {})
+  }, [])
 
   // Catalog Section ref for smooth scroll
   const catalogSectionRef = useRef<HTMLDivElement | null>(null)
@@ -116,9 +163,88 @@ export default function StudioPage() {
     }
   }
 
-  // Clear all selections
+  // Clear all selections & event overrides
   const handleClearAll = () => {
     setSelectedIds(new Set())
+    const cleared: Record<string, string> = {}
+    AGENT_EVENTS.forEach((ev) => {
+      cleared[ev.id] = ''
+    })
+    setEventMapping(cleared)
+  }
+
+  // When moving from Step 1 -> Step 2, keep only overrides whose tone is selected,
+  // and if the user picked a small custom subset (e.g. 1-25 sounds), map them cleanly to the first N events.
+  const handleProceedToMapping = () => {
+    const picked = Array.from(selectedIds)
+    if (picked.length > 0) {
+      setEventMapping((prev) => {
+        const hasValidOverride = AGENT_EVENTS.some((ev) => prev[ev.id] && selectedIds.has(prev[ev.id]))
+        const next: Record<string, string> = {}
+        if (!hasValidOverride) {
+          AGENT_EVENTS.forEach((ev, idx) => {
+            next[ev.id] = idx < picked.length ? picked[idx] : ''
+          })
+        } else {
+          AGENT_EVENTS.forEach((ev) => {
+            next[ev.id] = prev[ev.id] && selectedIds.has(prev[ev.id]) ? prev[ev.id] : ''
+          })
+        }
+        return next
+      })
+    }
+    setActiveStep(2)
+  }
+
+  // Build { pluginEvent -> "sounds/filename.mp3" } only for customized events
+  const customEventsPayload = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const ev of AGENT_EVENTS) {
+      const toneId = eventMapping[ev.id]
+      if (!toneId) continue
+      const tone = STUDIO_TONES.find((t) => t.id === toneId)
+      if (tone?.filename) {
+        map[ev.pluginEvent] = `sounds/${tone.filename}`
+      }
+    }
+    return map
+  }, [eventMapping])
+
+  const customEventCount = Object.keys(customEventsPayload).length
+
+  // Publish pack to Neon Postgres and get a shareable Pack Code
+  const handlePublishPackCode = async () => {
+    if (customEventCount === 0) {
+      setPublishError('Customize at least 1 event sound in Step 2 before generating a pack code.')
+      return
+    }
+    setIsPublishing(true)
+    setPublishError('')
+    try {
+      const res = await fetch('/api/packs', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: packName.trim() || 'custom-pack',
+          author: authorName.trim() || 'community-dev',
+          events: customEventsPayload,
+        }),
+      })
+      const data = await res.json()
+      if (!res.ok || !data?.pack?.code) {
+        setPublishError(data?.error || 'Could not generate pack code. Please try again.')
+        return
+      }
+      setPublishedPack({
+        code: data.pack.code,
+        command: data.command || `/claudetones:claudetones pack ${data.pack.code}`,
+        eventCount: Object.keys(data.pack.events || {}).length,
+      })
+    } catch {
+      setPublishError('Network error while saving pack. Please try again.')
+    } finally {
+      setIsPublishing(false)
+    }
   }
 
   // Smooth scroll to catalog with header offset flush with horizontal separator line
@@ -190,10 +316,13 @@ export default function StudioPage() {
     }
   }
 
-  const cliInstallCommand = `claude plugin soundpack install https://www.claudetones.com/packs/${packName || 'arcade-flow'}.zip`
+  const cliInstallCommand = publishedPack
+    ? publishedPack.command
+    : `/claudetones:claudetones pack <GENERATE-CODE-BELOW>`
 
   const copyCliCommand = () => {
-    navigator.clipboard.writeText(cliInstallCommand)
+    if (!publishedPack) return
+    navigator.clipboard.writeText(publishedPack.command)
     setCopiedCli(true)
     setTimeout(() => setCopiedCli(false), 2000)
   }
@@ -709,17 +838,46 @@ export default function StudioPage() {
             </div>
           </div>
 
-          {/* 26 Events Table */}
+          {/* 26 Events Table (Supports partial overrides: pick only the events you want to customize) */}
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-tertiary bg-[#141210] border border-[#272320] rounded-xl px-4 py-2.5">
+            <span>
+              <strong className="text-primary-container">{customEventCount}</strong> of 26 events customized — untouched
+              events automatically keep their default Claudetones sound.
+            </span>
+            <button
+              type="button"
+              onClick={() => {
+                const reset: Record<string, string> = {}
+                AGENT_EVENTS.forEach((ev) => {
+                  reset[ev.id] = ''
+                })
+                setEventMapping(reset)
+              }}
+              className="text-outline hover:text-on-surface underline cursor-pointer"
+            >
+              Reset all to defaults
+            </button>
+          </div>
+
           <div className="space-y-2.5">
             {AGENT_EVENTS.map((ev, idx) => {
-              const assignedToneId = eventMapping[ev.id] || STUDIO_TONES[0].id
-              const assignedTone = STUDIO_TONES.find((t) => t.id === assignedToneId) || STUDIO_TONES[0]
-              const isPlaying = playingToneId === assignedTone.id
+              const assignedToneId = eventMapping[ev.id] || ''
+              const assignedTone = assignedToneId ? STUDIO_TONES.find((t) => t.id === assignedToneId) : null
+              const isPlaying = assignedTone ? playingToneId === assignedTone.id : false
+              const dropdownOptions = selectedIds.size > 0
+                ? Array.from(selectedIds)
+                    .map((sId) => STUDIO_TONES.find((item) => item.id === sId))
+                    .filter((t): t is StudioTone => Boolean(t))
+                : STUDIO_TONES.slice(0, 60)
 
               return (
                 <div
                   key={ev.id}
-                  className="p-3 rounded-xl bg-[#171412] border border-[#272320] hover:border-[#38322D] flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors"
+                  className={`p-3 rounded-xl border flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors ${
+                    assignedTone
+                      ? 'bg-[#171412] border-primary-container/35 hover:border-primary-container/60'
+                      : 'bg-[#12100E] border-[#221F1C] opacity-80 hover:opacity-100'
+                  }`}
                 >
                   {/* Left: Event Details */}
                   <div className="flex items-center gap-3 min-w-0 md:w-1/2">
@@ -727,10 +885,10 @@ export default function StudioPage() {
                       {idx + 1}
                     </span>
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <span className="font-mono text-xs font-semibold text-on-surface">{ev.name}</span>
                         <span className="text-[10px] font-mono text-primary-container px-1.5 py-0.2 rounded bg-primary-container/10">
-                          {ev.key}
+                          {ev.pluginEvent}
                         </span>
                       </div>
                       <div className="text-[11px] text-tertiary font-mono truncate">{ev.trigger}</div>
@@ -741,41 +899,47 @@ export default function StudioPage() {
                   <div className="flex items-center gap-3 shrink-0">
                     <button
                       type="button"
-                      onClick={() => handlePlayTone(assignedTone)}
-                      className={`w-7 h-7 rounded-full flex items-center justify-center transition-all cursor-pointer ${
-                        isPlaying
-                          ? 'bg-primary-container text-on-primary-container'
-                          : 'bg-[#221F1C] hover:bg-[#2E2925] text-primary-container border border-[#332E2A]'
+                      disabled={!assignedTone}
+                      onClick={() => assignedTone && handlePlayTone(assignedTone)}
+                      className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
+                        !assignedTone
+                          ? 'bg-[#1B1816] text-outline/40 border border-[#282420] cursor-not-allowed'
+                          : isPlaying
+                          ? 'bg-primary-container text-on-primary-container cursor-pointer'
+                          : 'bg-[#221F1C] hover:bg-[#2E2925] text-primary-container border border-[#332E2A] cursor-pointer'
                       }`}
-                      title="Audition Mapped Sound"
+                      title={assignedTone ? 'Audition Mapped Sound' : 'Using default plugin sound'}
                     >
                       <span className="material-symbols-outlined text-[14px]">
                         {isPlaying ? 'pause' : 'play_arrow'}
                       </span>
                     </button>
 
-                    {/* Dropdown Selector of Selected Sounds */}
+                    {/* Dropdown Selector of Selected Sounds + Keep Default */}
                     <select
                       value={assignedToneId}
                       onChange={(e) => {
                         const newId = e.target.value
                         setEventMapping((prev) => ({ ...prev, [ev.id]: newId }))
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[#141210] border border-[#332E2A] text-xs font-mono text-on-surface focus:outline-none focus:border-primary-container cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg bg-[#141210] border border-[#332E2A] text-xs font-mono text-on-surface focus:outline-none focus:border-primary-container cursor-pointer max-w-[240px]"
                     >
-                      {Array.from(selectedIds).map((sId) => {
-                        const t = STUDIO_TONES.find((item) => item.id === sId)
-                        if (!t) return null
-                        return (
-                          <option key={t.id} value={t.id}>
-                            {t.name} ({t.tag} • {t.frequency}Hz)
-                          </option>
-                        )
-                      })}
+                      <option value="">— Keep Default Sound —</option>
+                      {dropdownOptions.map((t) => (
+                        <option key={t.id} value={t.id}>
+                          {t.name} ({t.tag})
+                        </option>
+                      ))}
                     </select>
 
-                    <span className="text-[9px] font-mono uppercase px-2 py-0.5 rounded bg-[#201D1A] text-outline border border-[#302B26]">
-                      {assignedTone.tag}
+                    <span
+                      className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded border ${
+                        assignedTone
+                          ? 'bg-primary-container/15 text-primary-container border-primary-container/30'
+                          : 'bg-[#201D1A] text-outline border-[#302B26]'
+                      }`}
+                    >
+                      {assignedTone ? 'CUSTOM' : 'DEFAULT'}
                     </span>
                   </div>
                 </div>
@@ -799,7 +963,7 @@ export default function StudioPage() {
           </div>
 
           {/* Pack Metadata Form */}
-          <div className="bg-[#171412] border border-[#272320] rounded-2xl p-6 space-y-4 shadow-xl">
+          <div className="bg-[#171412] border border-[#272320] rounded-2xl p-6 space-y-5 shadow-xl">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-mono text-tertiary mb-1">Soundpack Name</label>
@@ -823,33 +987,87 @@ export default function StudioPage() {
               </div>
             </div>
 
-            {/* CLI Command Box */}
-            <div>
-              <label className="block text-xs font-mono text-tertiary mb-1">CLI Installation One-Liner</label>
-              <div className="flex items-center justify-between p-3 rounded-xl bg-[#0F0D0C] border border-[#2E2825] font-mono text-xs text-on-surface">
-                <span className="truncate text-primary-container">{cliInstallCommand}</span>
+            {/* Generate Pack Code CTA & Live Command Box */}
+            {!publishedPack ? (
+              <div className="p-4 rounded-xl bg-[#110F0E] border border-primary-container/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div className="space-y-1">
+                  <div className="text-xs font-mono font-semibold text-on-surface">
+                    Generate Shareable Pack Code
+                  </div>
+                  <p className="text-[11px] font-mono text-tertiary leading-relaxed">
+                    Saves your {customEventCount} custom event override{customEventCount === 1 ? '' : 's'} and generates
+                    a 1-line Claude Code command to apply it instantly.
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={copyCliCommand}
-                  className="ml-2 px-2.5 py-1 rounded bg-[#1F1C1A] hover:bg-[#2B2724] text-xs text-tertiary-fixed transition-colors cursor-pointer shrink-0"
+                  onClick={handlePublishPackCode}
+                  disabled={isPublishing || customEventCount === 0}
+                  className="px-5 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-mono text-xs font-semibold flex items-center gap-2 transition-all shadow-md cursor-pointer shrink-0 disabled:opacity-50"
                 >
-                  {copiedCli ? 'Copied!' : 'Copy'}
+                  <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
+                  <span>{isPublishing ? 'Generating...' : 'Generate Pack Code'}</span>
                 </button>
               </div>
-            </div>
+            ) : (
+              <div className="p-4 rounded-xl bg-[#121712] border border-[#61C554]/40 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="material-symbols-outlined text-[16px] text-[#61C554]">verified</span>
+                    <span className="text-xs font-mono font-semibold text-[#61C554]">
+                      Pack Ready — Code:
+                    </span>
+                    <span className="px-2.5 py-0.5 rounded-md bg-[#1D281D] border border-[#61C554]/40 font-mono text-sm font-bold text-on-surface tracking-wider">
+                      {publishedPack.code}
+                    </span>
+                  </div>
+                  <span className="text-[11px] font-mono text-tertiary">
+                    {publishedPack.eventCount} custom event{publishedPack.eventCount === 1 ? '' : 's'}
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block text-[11px] font-mono text-tertiary mb-1">
+                    Run inside Claude Code Desktop or Terminal:
+                  </label>
+                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0F0D0C] border border-[#2E2825] font-mono text-xs text-on-surface">
+                    <span className="truncate text-primary-container font-semibold">{cliInstallCommand}</span>
+                    <button
+                      type="button"
+                      onClick={copyCliCommand}
+                      className="ml-2 px-3 py-1 rounded bg-primary-container hover:bg-primary text-xs text-on-primary-container font-semibold transition-colors cursor-pointer shrink-0"
+                    >
+                      {copiedCli ? 'Copied!' : 'Copy'}
+                    </button>
+                  </div>
+                </div>
+
+                <p className="text-[11px] font-mono text-outline">
+                  Only your {publishedPack.eventCount} customized event{publishedPack.eventCount === 1 ? '' : 's'} will
+                  be replaced — all other events keep their defaults. Run{' '}
+                  <code className="text-tertiary-fixed">/claudetones:claudetones pack reset</code> anytime to restore defaults.
+                </p>
+              </div>
+            )}
+
+            {publishError && (
+              <p className="text-xs font-mono text-error">{publishError}</p>
+            )}
 
             {/* Status summary */}
             <div className="pt-2 flex items-center justify-between text-xs font-mono text-outline border-t border-[#23201D]">
-              <span>26 of 26 events fully mapped</span>
+              <span>
+                {customEventCount} of 26 events customized ({26 - customEventCount} using defaults)
+              </span>
               <span className="text-[#61C554] flex items-center gap-1">
                 <span className="material-symbols-outlined text-[13px]">verified</span>
-                <span>Manifest Valid</span>
+                <span>{customEventCount > 0 ? 'Ready to Publish' : 'Select >= 1 Event'}</span>
               </span>
             </div>
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <button
               type="button"
               onClick={() => setActiveStep(2)}
@@ -862,10 +1080,10 @@ export default function StudioPage() {
               type="button"
               onClick={handleExportSoundpack}
               disabled={isExporting}
-              className="px-6 py-2.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-mono text-xs font-semibold flex items-center gap-2 transition-all shadow-md cursor-pointer"
+              className="px-5 py-2.5 rounded-xl bg-[#1B1816] hover:bg-[#25211E] border border-[#302B27] text-tertiary-fixed font-mono text-xs font-medium flex items-center gap-2 transition-all cursor-pointer"
             >
               <span className="material-symbols-outlined text-[16px]">download</span>
-              <span>{isExporting ? 'Packaging...' : 'Download Soundpack (.zip)'}</span>
+              <span>{isExporting ? 'Packaging...' : 'Download Offline (.zip)'}</span>
             </button>
           </div>
         </main>
@@ -912,7 +1130,7 @@ export default function StudioPage() {
             {activeStep === 1 && (
               <button
                 type="button"
-                onClick={() => setActiveStep(2)}
+                onClick={handleProceedToMapping}
                 className="px-2.5 sm:px-4 py-1.5 rounded-xl bg-primary-container hover:bg-primary text-on-primary-container font-mono text-xs font-semibold flex items-center gap-1 transition-all shadow-md cursor-pointer whitespace-nowrap"
               >
                 <span className="sm:hidden">Map Events</span>

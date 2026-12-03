@@ -64,6 +64,17 @@ export async function ensureTables(): Promise<NeonQueryFunction<false, false> | 
           PRIMARY KEY (day, source, platform)
         )
       `
+      await sql`
+        CREATE TABLE IF NOT EXISTS sound_packs (
+          code TEXT PRIMARY KEY,
+          name TEXT NOT NULL,
+          author TEXT NOT NULL DEFAULT 'community-dev',
+          events JSONB NOT NULL,
+          install_count BIGINT NOT NULL DEFAULT 0,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          last_installed_at TIMESTAMPTZ
+        )
+      `
     })().catch((err) => {
       _tablesReady = null
       throw err

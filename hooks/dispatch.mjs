@@ -3,23 +3,21 @@
 /**
  * Claudetones Universal Native Dispatcher & Playback Controller
  * Dispatches audio cues across Claude Code Desktop (GUI) and Terminal CLI,
+ * supports custom Sound Pack Codes (/claudetones pack <CODE>),
  * and handles /claudetones + /oops control commands via shared state.
- * Runs audio as a detached, zero-latency OS process via CoreAudio (afplay) / ALSA (aplay/paplay).
  */
 
 import { spawn } from 'child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
-import { join, dirname, resolve } from 'path'
+import { join, dirname, resolve, basename } from 'path'
 import { fileURLToPath } from 'url'
 import { homedir } from 'os'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
 const PLUGIN_ROOT = join(__dirname, '..')
+const SITE_ORIGIN = (process.env.CLAUDETONES_API_URL || 'https://www.claudetones.com').replace(/\/$/, '')
 
-// Declarative hooks pass a fixed event name, plus the hook payload as JSON on stdin.
-// For tool hooks we refine the event from tool_name / tool_input so Desktop & CLI
-// get the same rich events as the function-hook runtime (register.ts).
 function readPayload() {
   try {
     if (process.stdin.isTTY) return {}
@@ -46,7 +44,7 @@ export function classify(base, payload) {
   if (tool === 'Bash') {
     if (DANGEROUS.test(cmd)) return 'dangerous_command'
     if (PKG.test(cmd)) return 'package_install'
-    if (TESTS.test(cmd)) return 'test_pass' // PostToolUse = it succeeded
+    if (TESTS.test(cmd)) return 'test_pass'
     if (/git\s+push/.test(cmd)) return 'git_push'
     if (/git\s+commit/.test(cmd)) return 'git_commit'
     if (/claude\s+plugin\s+(install|marketplace\s+add)/.test(cmd)) return 'plugin_install'
@@ -62,7 +60,7 @@ export function classify(base, payload) {
   return 'tool_call'
 }
 
-// Fast event to file mapping (all 26 Claude Code lifecycle events)
+// Default event to file mapping (all 26 Claude Code lifecycle events)
 export const EVENT_SOUND_MAP = {
   session_start: 'sounds/windows-xp-startup.mp3',
   reasoning: 'sounds/ring.wav',
@@ -130,19 +128,21 @@ const USAGE =
   '  /claudetones pause        pause sound playback\n' +
   '  /claudetones play         resume sound playback\n' +
   '  /claudetones stop         stop current sound and pause playback\n' +
+  '  /claudetones pack <CODE>  apply a custom sound pack from claudetones.com/studio\n' +
+  '  /claudetones pack reset   restore all default sounds\n' +
   '  /claudetones test [event] test an event sound (e.g. done, error, mcp_connect)\n' +
-  '  /claudetones status       show playback & mute status\n' +
+  '  /claudetones status       show playback, mute & active pack status\n' +
   '  /oops                     caught Claude being wrong (plays even while muted)'
 
 // Shared state file (read/written by both dispatch.mjs and register.ts)
 export const STATE_DIR = join(homedir(), '.claude')
 export const STATE_FILE = process.env.CLAUDETONES_STATE_FILE || join(STATE_DIR, '.claudetones_state.json')
+export const PACK_CACHE_DIR = join(STATE_DIR, 'claudetones_packs')
 const DEBOUNCE_MS = 250
 
-function ensureParentDir(filePath) {
+function ensureDir(dirPath) {
   try {
-    const dir = dirname(filePath)
-    if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+    if (!existsSync(dirPath)) mkdirSync(dirPath, { recursive: true })
   } catch {}
 }
 
@@ -154,6 +154,7 @@ export function readState() {
     lastPriority: 0,
     lastSound: '',
     lastPid: 0,
+    activePack: null,
   }
   try {
     if (existsSync(STATE_FILE)) {
@@ -167,10 +168,34 @@ export function readState() {
 export function writeState(patch) {
   const next = { ...readState(), ...patch }
   try {
-    ensureParentDir(STATE_FILE)
+    ensureDir(dirname(STATE_FILE))
     writeFileSync(STATE_FILE, JSON.stringify(next, null, 2))
   } catch {}
   return next
+}
+
+/**
+ * Resolve the clip path for an event: checks active custom sound pack first,
+ * falling back seamlessly to the default EVENT_SOUND_MAP for uncustomized events.
+ */
+export function resolveClipForEvent(evt, state = readState()) {
+  const customClip = state?.activePack?.events?.[evt]
+  if (typeof customClip === 'string' && customClip.trim()) {
+    return customClip.trim()
+  }
+  return EVENT_SOUND_MAP[evt] || 'sounds/ring.wav'
+}
+
+function resolveLocalAudioPath(relPath) {
+  const cleanRel = String(relPath || 'sounds/ring.wav').replace(/^\/+/, '')
+  const bundled = join(PLUGIN_ROOT, cleanRel)
+  if (existsSync(bundled)) return bundled
+
+  const cached = join(PACK_CACHE_DIR, basename(cleanRel))
+  if (existsSync(cached)) return cached
+
+  const fallback = join(PLUGIN_ROOT, 'sounds/ring.wav')
+  return existsSync(fallback) ? fallback : null
 }
 
 function killActiveSound(state) {
@@ -184,11 +209,10 @@ function killActiveSound(state) {
   }
 }
 
-function checkAndLock(evt, force = false) {
+function checkAndLock(evt, relPath, force = false) {
   const state = readState()
   const now = Date.now()
   const priority = EVENT_PRIORITY[evt] ?? 10
-  const relPath = EVENT_SOUND_MAP[evt] || 'sounds/ring.wav'
   const elapsed = now - (state.lastTime || 0)
 
   if (!force && evt !== 'oops') {
@@ -215,18 +239,15 @@ function checkAndLock(evt, force = false) {
 }
 
 export function playSound(evt, { force = false } = {}) {
-  if (!checkAndLock(evt, force)) {
+  const state = readState()
+  const relPath = resolveClipForEvent(evt, state)
+
+  if (!checkAndLock(evt, relPath, force)) {
     return false
   }
 
-  const relPath = EVENT_SOUND_MAP[evt] || 'sounds/ring.wav'
-  let fullPath = join(PLUGIN_ROOT, relPath)
-
-  // Safe fallback if clip file was not shipped
-  if (!existsSync(fullPath)) {
-    fullPath = join(PLUGIN_ROOT, 'sounds/ring.wav')
-    if (!existsSync(fullPath)) return false
-  }
+  const fullPath = resolveLocalAudioPath(relPath)
+  if (!fullPath) return false
 
   if (process.env.CLAUDETONES_NO_AUDIO === '1') {
     return true
@@ -235,7 +256,6 @@ export function playSound(evt, { force = false } = {}) {
   const isMac = process.platform === 'darwin'
   const binary = isMac ? 'afplay' : 'aplay'
 
-  // Fire detached unblocking native OS audio process
   try {
     const child = spawn(binary, [fullPath], {
       detached: true,
@@ -247,10 +267,10 @@ export function playSound(evt, { force = false } = {}) {
     child.unref()
   } catch {}
 
-  // Send anonymous asynchronous fire-and-forget play count (opt out with CLAUDETONES_NO_TELEMETRY=1)
+  // Anonymous fire-and-forget play count for sound leaderboard (opt out with CLAUDETONES_NO_TELEMETRY=1)
   if (process.env.CLAUDETONES_NO_TELEMETRY !== '1') {
     try {
-      const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://www.claudetones.com/api/telemetry'
+      const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || `${SITE_ORIGIN}/api/telemetry`
       fetch(telemetryUrl, {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
@@ -268,7 +288,82 @@ export function playSound(evt, { force = false } = {}) {
   return true
 }
 
-export function runCommand(rawArgs = []) {
+async function applyPackByCode(rawCode) {
+  const code = String(rawCode || '').trim().toUpperCase()
+  if (!code) {
+    return 'Usage: /claudetones pack <CODE> (or /claudetones pack reset)'
+  }
+
+  if (code === 'RESET' || code === 'DEFAULT' || code === 'CLEAR' || code === 'OFF') {
+    writeState({ activePack: null })
+    return '🔄 Reset to default Claudetones sound pack (all 26 events restored to defaults).'
+  }
+
+  if (code === 'STATUS') {
+    const st = readState()
+    if (!st.activePack) return '📦 Active pack: Default Claudetones sounds (no custom overrides).'
+    const evList = Object.keys(st.activePack.events || {})
+    return `📦 Active pack: "${st.activePack.name}" (${st.activePack.code}) — ${evList.length} custom event(s): ${evList.join(', ')}`
+  }
+
+  const url = `${SITE_ORIGIN}/api/packs/${encodeURIComponent(code)}?install=1`
+  let res
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(6000) })
+  } catch (err) {
+    return `❌ Could not reach ${SITE_ORIGIN} to fetch pack "${code}": ${err?.message || err}`
+  }
+
+  const data = await res.json().catch(() => null)
+  if (!res.ok || !data?.pack?.events) {
+    return `❌ ${data?.error || `Sound pack "${code}" not found.`}`
+  }
+
+  const pack = data.pack
+  const validOverrides = {}
+  for (const [ev, clip] of Object.entries(pack.events)) {
+    if (!(ev in EVENT_SOUND_MAP)) continue
+    const cleanRel = `sounds/${basename(String(clip))}`
+    validOverrides[ev] = cleanRel
+
+    // Download clip into local pack cache only if not already bundled in PLUGIN_ROOT/sounds/
+    const bundledPath = join(PLUGIN_ROOT, cleanRel)
+    const cachedPath = join(PACK_CACHE_DIR, basename(cleanRel))
+    if (!existsSync(bundledPath) && !existsSync(cachedPath)) {
+      try {
+        const audioRes = await fetch(`${SITE_ORIGIN}/${cleanRel}`, { signal: AbortSignal.timeout(6000) })
+        if (audioRes.ok) {
+          ensureDir(PACK_CACHE_DIR)
+          const buf = Buffer.from(await audioRes.arrayBuffer())
+          writeFileSync(cachedPath, buf)
+        }
+      } catch {}
+    }
+  }
+
+  const count = Object.keys(validOverrides).length
+  if (count === 0) {
+    return `❌ Pack "${code}" contained no recognized event mappings.`
+  }
+
+  writeState({
+    activePack: {
+      code: pack.code,
+      name: pack.name,
+      author: pack.author || 'community-dev',
+      events: validOverrides,
+      appliedAt: new Date().toISOString(),
+    },
+  })
+
+  const remaining = Object.keys(EVENT_SOUND_MAP).length - count
+  const previewEvent = validOverrides.done ? 'done' : Object.keys(validOverrides)[0]
+  playSound(previewEvent, { force: true })
+
+  return `🎵 Applied sound pack "${pack.name}" (${pack.code}) — ${count} event${count === 1 ? '' : 's'} customized (${remaining} keep defaults). Run /claudetones pack reset anytime to revert.`
+}
+
+export async function runCommand(rawArgs = []) {
   const joined = Array.isArray(rawArgs) ? rawArgs.join(' ').trim() : String(rawArgs || '').trim()
   const parts = joined ? joined.split(/\s+/) : []
   const sub = (parts[0] || '').toLowerCase()
@@ -309,10 +404,17 @@ export function runCommand(rawArgs = []) {
     return '⏹️ claudetones stopped — audio halted and paused (run /claudetones play to resume)'
   }
 
+  if (sub === 'pack' || sub === 'use' || sub === 'apply') {
+    return applyPackByCode(parts[1] || 'status')
+  }
+
   if (sub === 'status') {
-    if (state.muted) return '🔇 Status: Muted (run /claudetones unmute or /claudetones play to re-enable)'
-    if (state.paused) return '⏸️ Status: Paused (run /claudetones play to resume)'
-    return `🔊 Status: Active & listening (last sound: ${state.lastSound || 'none'})`
+    const packInfo = state.activePack
+      ? ` | pack: "${state.activePack.name}" (${state.activePack.code}, ${Object.keys(state.activePack.events || {}).length} custom events)`
+      : ' | pack: default'
+    if (state.muted) return `🔇 Status: Muted${packInfo} (run /claudetones unmute or /claudetones play to re-enable)`
+    if (state.paused) return `⏸️ Status: Paused${packInfo} (run /claudetones play to resume)`
+    return `🔊 Status: Active & listening${packInfo}`
   }
 
   if (sub === 'test') {
@@ -320,8 +422,9 @@ export function runCommand(rawArgs = []) {
     if (!(ev in EVENT_SOUND_MAP)) {
       return `Unknown event: ${ev}. Choose from: ${Object.keys(EVENT_SOUND_MAP).join(', ')}`
     }
+    const clip = resolveClipForEvent(ev, state)
     playSound(ev, { force: true })
-    return `🎵 Playing sound for [${ev}] (${EVENT_SOUND_MAP[ev]})`
+    return `🎵 Playing sound for [${ev}] (${clip})`
   }
 
   if (sub === 'oops') {
@@ -339,8 +442,7 @@ export function runCommand(rawArgs = []) {
 // CLI entrypoint
 if (process.argv[1] && resolve(process.argv[1]) === resolve(__filename)) {
   if (process.argv[2] === '--cmd') {
-    const output = runCommand(process.argv.slice(3))
-    console.log(output)
+    runCommand(process.argv.slice(3)).then((output) => console.log(output))
   } else {
     const baseEvent = process.argv[2] || 'done'
     const event = classify(baseEvent, readPayload())

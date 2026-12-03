@@ -104,6 +104,8 @@ Control playback directly from inside any Claude Code session:
 | Command | Action |
 |---|---|
 | `/claudetones` | Toggle mute on or off (persists across sessions) |
+| `/claudetones pack <CODE>` | Apply a custom sound pack generated in [Pack Studio](https://www.claudetones.com/studio) (only customized events are overridden) |
+| `/claudetones pack reset` | Restore all 26 events back to default sounds |
 | `/claudetones mute` | Mute all hook sounds (alias: `off`) |
 | `/claudetones unmute` | Unmute and resume hook sounds (alias: `on`) |
 | `/claudetones pause` | Pause sound playback |

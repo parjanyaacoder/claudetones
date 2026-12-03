@@ -13,6 +13,13 @@ type CommandRow = {
 
 const COMMANDS: CommandRow[] = [
   {
+    command: '/claudetones pack',
+    params: '<CODE | reset>',
+    description: 'Applies a custom sound pack created in Pack Studio (overrides only the events you customized) or resets to defaults.',
+    actionLabel: 'Pack',
+    soundType: 'fanfare',
+  },
+  {
     command: '/claudetones mute',
     params: '[none]',
     description: 'Mutes all sound effects across Claude Code hooks immediately (alias: off).',

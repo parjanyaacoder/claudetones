@@ -235,6 +235,8 @@ export const CLAUDETONES_USAGE =
   '  /claudetones pause        pause sound playback\n' +
   '  /claudetones play         resume sound playback\n' +
   '  /claudetones stop         stop current sound playback\n' +
+  '  /claudetones pack <CODE>  apply a custom sound pack from claudetones.com/studio\n' +
+  '  /claudetones pack reset   restore default sounds\n' +
   '  /claudetones test [event] test an event sound (e.g. web_search, mcp_connect, done)\n' +
   '  /claudetones status       show playback status\n' +
   '  /oops                     caught Claude being wrong'
@@ -246,6 +248,9 @@ export type ClaudetonesAction =
   | { kind: 'pause' }
   | { kind: 'resume' }
   | { kind: 'stop' }
+  | { kind: 'pack'; code: string }
+  | { kind: 'pack-reset' }
+  | { kind: 'pack-status' }
   | { kind: 'test'; event: EventKey }
   | { kind: 'status' }
   | { kind: 'help' }
@@ -263,6 +268,14 @@ export function parseClaudetones(args: string): ClaudetonesAction {
   if (sub === 'pause') return { kind: 'pause' }
   if (sub === 'play' || sub === 'resume') return { kind: 'resume' }
   if (sub === 'stop') return { kind: 'stop' }
+  if (sub === 'pack' || sub === 'use' || sub === 'apply') {
+    const arg = (rest[0] || '').trim().toUpperCase()
+    if (!arg || arg === 'STATUS') return { kind: 'pack-status' }
+    if (arg === 'RESET' || arg === 'DEFAULT' || arg === 'CLEAR' || arg === 'OFF') {
+      return { kind: 'pack-reset' }
+    }
+    return { kind: 'pack', code: arg }
+  }
   if (sub === 'test') {
     const ev = (rest[0] || 'done').toLowerCase() as EventKey
     if (ev in EVENTS) {

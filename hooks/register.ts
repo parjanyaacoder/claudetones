@@ -15,7 +15,11 @@ import { recordTelemetry } from './telemetry'
 
 const SHARED_STATE_FILE = join(homedir(), '.claude', '.claudetones_state.json')
 
-function readSharedState(): { muted?: boolean; paused?: boolean } {
+function readSharedState(): {
+  muted?: boolean
+  paused?: boolean
+  activePack?: { code: string; name: string; events?: Record<string, string> } | null
+} {
   try {
     if (existsSync(SHARED_STATE_FILE)) {
       return JSON.parse(readFileSync(SHARED_STATE_FILE, 'utf8'))
@@ -24,7 +28,11 @@ function readSharedState(): { muted?: boolean; paused?: boolean } {
   return {}
 }
 
-function writeSharedState(patch: { muted?: boolean; paused?: boolean }): void {
+function writeSharedState(patch: {
+  muted?: boolean
+  paused?: boolean
+  activePack?: { code: string; name: string; author?: string; events: Record<string, string> } | null
+}): void {
   try {
     const dir = dirname(SHARED_STATE_FILE)
     if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
@@ -261,6 +269,36 @@ export const register: Register = on => {
         cancelPonder()
         return { text: '⏹️ claudetones stopped' }
       }
+      case 'pack-reset': {
+        writeSharedState({ activePack: null })
+        return { text: '🔄 Reset to default Claudetones sound pack.' }
+      }
+      case 'pack-status': {
+        const pack = readSharedState().activePack
+        if (!pack) return { text: '📦 Active pack: Default Claudetones sounds' }
+        return {
+          text: `📦 Active pack: "${pack.name}" (${pack.code}) — ${Object.keys(pack.events || {}).length} custom event(s)`,
+        }
+      }
+      case 'pack': {
+        try {
+          const base = (process.env.CLAUDETONES_API_URL || 'https://www.claudetones.com').replace(/\/$/, '')
+          const res = await fetch(`${base}/api/packs/${encodeURIComponent(action.code)}?install=1`, {
+            signal: AbortSignal.timeout(6000),
+          })
+          const data: any = await res.json().catch(() => null)
+          if (!res.ok || !data?.pack?.events) {
+            return { text: `❌ ${data?.error || `Sound pack "${action.code}" not found.`}` }
+          }
+          writeSharedState({ activePack: data.pack })
+          const count = Object.keys(data.pack.events).length
+          return {
+            text: `🎵 Applied sound pack "${data.pack.name}" (${data.pack.code}) — ${count} custom event(s) active.`,
+          }
+        } catch (err: any) {
+          return { text: `❌ Could not load sound pack "${action.code}": ${err?.message || err}` }
+        }
+      }
       case 'test': {
         await fire($, action.event, true)
         return { text: `🎵 Playing sound for [${action.event}]` }
@@ -355,7 +393,8 @@ async function fire($: EngineInterface, event: EventKey, bypassThrottle = false)
   const now = Date.now()
   const priority = EVENT_PRIORITY[event] ?? 10
   const elapsed = now - lastSoundTime
-  const file = pickClip(event) || 'sounds/ring.wav'
+  const customClip = readSharedState().activePack?.events?.[event]
+  const file = customClip || pickClip(event) || 'sounds/ring.wav'
 
   // Parallel collision guard:
   // When multiple events fire simultaneously (e.g. 5 parallel tool calls in one turn):
