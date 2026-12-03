@@ -62,9 +62,13 @@ test('gain is in range and constant tool calls are quieter than one-off stabs', 
   expect(gainFor('tool_call')).toBeLessThan(gainFor('done'))
 })
 
-test('parseClaudetones: handles toggle, test, status, and help commands', $ => {
+test('parseClaudetones: handles toggle, mute, unmute, test, status, and help commands', $ => {
   expect(parseClaudetones('')).toEqual({ kind: 'toggle' })
   expect(parseClaudetones('   ')).toEqual({ kind: 'toggle' })
+  expect(parseClaudetones('mute')).toEqual({ kind: 'mute' })
+  expect(parseClaudetones('off')).toEqual({ kind: 'mute' })
+  expect(parseClaudetones('unmute')).toEqual({ kind: 'unmute' })
+  expect(parseClaudetones('on')).toEqual({ kind: 'unmute' })
   expect(parseClaudetones('pause')).toEqual({ kind: 'pause' })
   expect(parseClaudetones('play')).toEqual({ kind: 'resume' })
   expect(parseClaudetones('resume')).toEqual({ kind: 'resume' })

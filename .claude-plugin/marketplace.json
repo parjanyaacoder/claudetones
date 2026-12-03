@@ -1,6 +1,6 @@
 {
   "name": "claudetones",
   "owner": { "name": "Parjanya Shukla" },
-  "description": "Sound effects for Claude Code — 7 universal events, free + Pro packs, /claudetones config",
+  "description": "Sound effects & notification sounds for Claude Code — 26 lifecycle hooks, 1,802 clips, 100% free & open source",
   "plugins": [{ "name": "claudetones", "source": "./" }]
 }

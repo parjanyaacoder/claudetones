@@ -104,6 +104,8 @@ Control playback directly from inside any Claude Code session:
 | Command | Action |
 |---|---|
 | `/claudetones` | Toggle mute on or off (persists across sessions) |
+| `/claudetones mute` | Mute all hook sounds (alias: `off`) |
+| `/claudetones unmute` | Unmute and resume hook sounds (alias: `on`) |
 | `/claudetones pause` | Pause sound playback |
 | `/claudetones play` | Resume sound playback |
 | `/claudetones stop` | Stop the currently playing sound immediately |

@@ -1,6 +1,6 @@
 {
   "name": "claudetones",
-  "version": "0.3.0",
-  "description": "Tactile acoustic feedback for Claude Code across Desktop & Terminal — 18 universal events, free + Pro packs, /claudetones config",
+  "version": "0.4.0",
+  "description": "Sound effects & notification sounds for Claude Code across Desktop & Terminal — 26 lifecycle hooks, 1,802 clips, 100% free & open source",
   "author": { "name": "Parjanya Shukla", "url": "https://github.com/parjanyaacoder" }
 }

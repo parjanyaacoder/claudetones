@@ -230,6 +230,8 @@ export function pickClip(event: EventKey, options: PickOptions = {}): string | n
 export const CLAUDETONES_USAGE =
   'claudetones commands:\n' +
   '  /claudetones              toggle mute\n' +
+  '  /claudetones mute         mute all sounds (alias: off)\n' +
+  '  /claudetones unmute       unmute and resume sounds (alias: on)\n' +
   '  /claudetones pause        pause sound playback\n' +
   '  /claudetones play         resume sound playback\n' +
   '  /claudetones stop         stop current sound playback\n' +
@@ -241,6 +243,8 @@ export const CLAUDETONES_USAGE =
 
 export type ClaudetonesAction =
   | { kind: 'toggle' }
+  | { kind: 'mute' }
+  | { kind: 'unmute' }
   | { kind: 'pause' }
   | { kind: 'resume' }
   | { kind: 'stop' }
@@ -258,6 +262,8 @@ export function parseClaudetones(args: string): ClaudetonesAction {
 
   const [head = '', ...rest] = trimmed.split(/\s+/)
   const sub = head.toLowerCase()
+  if (sub === 'mute' || sub === 'off') return { kind: 'mute' }
+  if (sub === 'unmute' || sub === 'on') return { kind: 'unmute' }
   if (sub === 'pause') return { kind: 'pause' }
   if (sub === 'play' || sub === 'resume') return { kind: 'resume' }
   if (sub === 'stop') return { kind: 'stop' }

@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 
 /**
- * Claudetones Universal Native Dispatcher
- * Dispatches audio cues across Claude Code Desktop (GUI) and Terminal CLI.
- * Runs as a detached, zero-latency OS audio process via CoreAudio (afplay) / ALSA (aplay).
+ * Claudetones Universal Native Dispatcher & Playback Controller
+ * Dispatches audio cues across Claude Code Desktop (GUI) and Terminal CLI,
+ * and handles /claudetones + /oops control commands via shared state.
+ * Runs audio as a detached, zero-latency OS process via CoreAudio (afplay) / ALSA (aplay/paplay).
  */
 
 import { spawn } from 'child_process'
-import { existsSync, readFileSync, writeFileSync, appendFileSync } from 'fs'
-import { join, dirname } from 'path'
+import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'fs'
+import { join, dirname, resolve } from 'path'
 import { fileURLToPath } from 'url'
 import { homedir } from 'os'
 
@@ -61,11 +62,8 @@ export function classify(base, payload) {
   return 'tool_call'
 }
 
-const baseEvent = process.argv[2] || 'done'
-const event = classify(baseEvent, readPayload())
-
-// Fast event to file mapping (100% Myinstants sounds)
-const EVENT_SOUND_MAP = {
+// Fast event to file mapping (all 26 Claude Code lifecycle events)
+export const EVENT_SOUND_MAP = {
   session_start: 'sounds/windows-xp-startup.mp3',
   reasoning: 'sounds/ring.wav',
   long_reasoning: 'sounds/timer.mp3',
@@ -124,97 +122,176 @@ const EVENT_PRIORITY = {
   tool_call: 10,
 }
 
-// State & telemetry files
-const STATE_FILE = join(homedir(), '.claude', '.claudetones_state.json')
-const LOG_FILE = join(homedir(), '.claude', 'claudetones_telemetry.log')
+const USAGE =
+  'claudetones commands:\n' +
+  '  /claudetones              toggle mute\n' +
+  '  /claudetones mute         mute all sounds (alias: off)\n' +
+  '  /claudetones unmute       unmute and resume sounds (alias: on)\n' +
+  '  /claudetones pause        pause sound playback\n' +
+  '  /claudetones play         resume sound playback\n' +
+  '  /claudetones stop         stop current sound and pause playback\n' +
+  '  /claudetones test [event] test an event sound (e.g. done, error, mcp_connect)\n' +
+  '  /claudetones status       show playback & mute status\n' +
+  '  /claudetones log          inspect recent telemetry & concurrency log\n' +
+  '  /claudetones clear-log    clear the telemetry log\n' +
+  '  /oops                     caught Claude being wrong (plays even while muted)'
+
+// Shared state & telemetry files (read/written by both dispatch.mjs and register.ts)
+export const STATE_DIR = join(homedir(), '.claude')
+export const STATE_FILE = process.env.CLAUDETONES_STATE_FILE || join(STATE_DIR, '.claudetones_state.json')
+export const LOG_FILE = process.env.CLAUDETONES_LOG_FILE || join(STATE_DIR, 'claudetones_telemetry.log')
 const DEBOUNCE_MS = 250
+
+function ensureParentDir(filePath) {
+  try {
+    const dir = dirname(filePath)
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+  } catch {}
+}
+
+export function readState() {
+  const defaults = {
+    muted: false,
+    paused: false,
+    lastTime: 0,
+    lastPriority: 0,
+    lastSound: '',
+    lastPid: 0,
+  }
+  try {
+    if (existsSync(STATE_FILE)) {
+      const parsed = JSON.parse(readFileSync(STATE_FILE, 'utf8'))
+      return { ...defaults, ...parsed }
+    }
+  } catch {}
+  return defaults
+}
+
+export function writeState(patch) {
+  const next = { ...readState(), ...patch }
+  try {
+    ensureParentDir(STATE_FILE)
+    writeFileSync(STATE_FILE, JSON.stringify(next, null, 2))
+  } catch {}
+  return next
+}
 
 function logTelemetry(evt, action, sound, priority, elapsedMs, details = '') {
   try {
+    ensureParentDir(LOG_FILE)
     const time = new Date().toISOString().replace('T', ' ').slice(0, 23)
     const line = `[${time}] [${evt.toUpperCase().padEnd(18)}] ${action.padEnd(18)} | sound: ${sound} (prio: ${priority}, elapsed: ${elapsedMs}ms) ${details}\n`
     appendFileSync(LOG_FILE, line)
   } catch {}
 }
 
-function checkAndLock(evt) {
+function killActiveSound(state) {
+  const pid = Number(state?.lastPid || 0)
+  if (!pid || pid <= 1) return false
+  try {
+    process.kill(pid, 'SIGTERM')
+    return true
+  } catch {
+    return false
+  }
+}
+
+function checkAndLock(evt, force = false) {
+  const state = readState()
   const now = Date.now()
   const priority = EVENT_PRIORITY[evt] ?? 10
-  let state = { lastTime: 0, lastPriority: 0, lastSound: '' }
-
-  try {
-    if (existsSync(STATE_FILE)) {
-      state = JSON.parse(readFileSync(STATE_FILE, 'utf8'))
-    }
-  } catch {}
-
-  const elapsed = now - (state.lastTime || 0)
   const relPath = EVENT_SOUND_MAP[evt] || 'sounds/ring.wav'
+  const elapsed = now - (state.lastTime || 0)
 
-  if (elapsed < DEBOUNCE_MS) {
-    if (priority <= (state.lastPriority || 0)) {
-      logTelemetry(
-        evt,
-        'SKIPPED_COLLISION',
-        relPath,
-        priority,
-        elapsed,
-        `Parallel event within ${DEBOUNCE_MS}ms dropped (prio ${priority} <= ${state.lastPriority})`
-      )
+  if (!force && evt !== 'oops') {
+    if (state.muted) {
+      logTelemetry(evt, 'SKIPPED_MUTED', relPath, priority, elapsed, 'Playback muted by user')
       return false
+    }
+    if (state.paused) {
+      logTelemetry(evt, 'SKIPPED_PAUSED', relPath, priority, elapsed, 'Playback paused by user')
+      return false
+    }
+    if (elapsed < DEBOUNCE_MS) {
+      if (priority <= (state.lastPriority || 0)) {
+        logTelemetry(
+          evt,
+          'SKIPPED_COLLISION',
+          relPath,
+          priority,
+          elapsed,
+          `Parallel event within ${DEBOUNCE_MS}ms dropped (prio ${priority} <= ${state.lastPriority})`
+        )
+        return false
+      } else {
+        killActiveSound(state)
+        logTelemetry(
+          evt,
+          'SUPERSEDED_STOPPED',
+          relPath,
+          priority,
+          elapsed,
+          `Preempted previous [${state.lastSound || 'sound'}] (prio ${priority} > ${state.lastPriority})`
+        )
+      }
     } else {
-      logTelemetry(
-        evt,
-        'SUPERSEDED_STOPPED',
-        relPath,
-        priority,
-        elapsed,
-        `Preempted previous [${state.lastSound || 'sound'}] (prio ${priority} > ${state.lastPriority})`
-      )
+      logTelemetry(evt, 'PLAYED', relPath, priority, elapsed, 'Dispatched to OS audio process')
     }
   } else {
-    logTelemetry(evt, 'PLAYED', relPath, priority, elapsed, 'Dispatched to OS audio process')
+    killActiveSound(state)
+    logTelemetry(evt, 'PLAYED', relPath, priority, elapsed, force ? 'Manual audition' : 'Explicit /oops trigger')
   }
 
-  try {
-    writeFileSync(STATE_FILE, JSON.stringify({ lastTime: now, lastPriority: priority, lastSound: relPath }))
-  } catch {}
+  writeState({
+    lastTime: now,
+    lastPriority: priority,
+    lastSound: relPath,
+  })
 
   return true
 }
 
-function playSound() {
-  if (event !== 'oops' && !checkAndLock(event)) {
-    return
+export function playSound(evt, { force = false } = {}) {
+  if (!checkAndLock(evt, force)) {
+    return false
   }
 
-  let relPath = EVENT_SOUND_MAP[event] || 'sounds/ring.wav'
+  const relPath = EVENT_SOUND_MAP[evt] || 'sounds/ring.wav'
   let fullPath = join(PLUGIN_ROOT, relPath)
 
   // Safe fallback if clip file was not shipped
   if (!existsSync(fullPath)) {
     fullPath = join(PLUGIN_ROOT, 'sounds/ring.wav')
-    if (!existsSync(fullPath)) return
+    if (!existsSync(fullPath)) return false
+  }
+
+  if (process.env.CLAUDETONES_NO_AUDIO === '1') {
+    return true
   }
 
   const isMac = process.platform === 'darwin'
   const binary = isMac ? 'afplay' : 'aplay'
 
   // Fire detached unblocking native OS audio process
-  const child = spawn(binary, [fullPath], {
-    detached: true,
-    stdio: 'ignore',
-  })
-  child.unref()
+  try {
+    const child = spawn(binary, [fullPath], {
+      detached: true,
+      stdio: 'ignore',
+    })
+    if (child.pid) {
+      writeState({ lastPid: child.pid })
+    }
+    child.unref()
+  } catch {}
 
-  // Send anonymous asynchronous fire-and-forget telemetry to Claudetones Live Telemetry TV
+  // Send anonymous asynchronous fire-and-forget telemetry
   try {
     const telemetryUrl = process.env.CLAUDETONES_TELEMETRY_URL || 'https://www.claudetones.com/api/telemetry'
     fetch(telemetryUrl, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({
-        event,
+        event: evt,
         clip: relPath,
         platform: process.platform,
         timestamp: Date.now(),
@@ -222,6 +299,107 @@ function playSound() {
       signal: AbortSignal.timeout(1200),
     }).catch(() => {})
   } catch {}
+
+  return true
 }
 
-playSound()
+export function runCommand(rawArgs = []) {
+  const joined = Array.isArray(rawArgs) ? rawArgs.join(' ').trim() : String(rawArgs || '').trim()
+  const parts = joined ? joined.split(/\s+/) : []
+  const sub = (parts[0] || '').toLowerCase()
+  const state = readState()
+
+  if (sub === '') {
+    const nextMuted = !state.muted
+    if (nextMuted) killActiveSound(state)
+    writeState({ muted: nextMuted, paused: nextMuted ? state.paused : false, lastPid: 0 })
+    return nextMuted ? '🔇 claudetones muted — all hook sounds silenced' : '🔊 claudetones on — sounds active'
+  }
+
+  if (sub === 'mute' || sub === 'off') {
+    killActiveSound(state)
+    writeState({ muted: true, lastPid: 0 })
+    return '🔇 claudetones muted — all hook sounds silenced'
+  }
+
+  if (sub === 'unmute' || sub === 'on') {
+    writeState({ muted: false, paused: false })
+    return '🔊 claudetones unmuted — sounds active'
+  }
+
+  if (sub === 'pause') {
+    killActiveSound(state)
+    writeState({ paused: true, lastPid: 0 })
+    return '⏸️ claudetones paused — sounds suspended (run /claudetones play to resume)'
+  }
+
+  if (sub === 'play' || sub === 'resume') {
+    writeState({ paused: false, muted: false })
+    return '▶️ claudetones resumed — playback active'
+  }
+
+  if (sub === 'stop') {
+    killActiveSound(state)
+    writeState({ paused: true, lastPid: 0 })
+    return '⏹️ claudetones stopped — audio halted and paused (run /claudetones play to resume)'
+  }
+
+  if (sub === 'status') {
+    if (state.muted) return '🔇 Status: Muted (run /claudetones unmute or /claudetones play to re-enable)'
+    if (state.paused) return '⏸️ Status: Paused (run /claudetones play to resume)'
+    return `🔊 Status: Active & listening (last sound: ${state.lastSound || 'none'})`
+  }
+
+  if (sub === 'test') {
+    const ev = (parts[1] || 'done').toLowerCase()
+    if (!(ev in EVENT_SOUND_MAP)) {
+      return `Unknown event: ${ev}. Choose from: ${Object.keys(EVENT_SOUND_MAP).join(', ')}`
+    }
+    playSound(ev, { force: true })
+    return `🎵 Playing sound for [${ev}] (${EVENT_SOUND_MAP[ev]})`
+  }
+
+  if (sub === 'oops') {
+    playSound('oops', { force: true })
+    return '😔 caught in 4k, captain'
+  }
+
+  if (sub === 'log' || sub === 'logs' || sub === 'telemetry') {
+    try {
+      if (!existsSync(LOG_FILE)) return 'No claudetones telemetry logged yet.'
+      const lines = readFileSync(LOG_FILE, 'utf8').trim().split('\n').filter(Boolean)
+      if (lines.length === 0) return 'No claudetones telemetry logged yet.'
+      return `📋 Claudetones Telemetry & Concurrency Audit Log:\n\n${lines.slice(-12).join('\n')}`
+    } catch (err) {
+      return `Error reading telemetry log: ${err?.message || err}`
+    }
+  }
+
+  if (sub === 'clear-log' || sub === 'clearlog') {
+    try {
+      ensureParentDir(LOG_FILE)
+      writeFileSync(LOG_FILE, '')
+      return '🗑️ Claudetones telemetry log cleared.'
+    } catch {
+      return 'Failed to clear telemetry log.'
+    }
+  }
+
+  if (sub === 'help' || sub === '--help' || sub === '-h') {
+    return USAGE
+  }
+
+  return `Unknown command: ${sub}\n\n${USAGE}`
+}
+
+// CLI entrypoint
+if (process.argv[1] && resolve(process.argv[1]) === resolve(__filename)) {
+  if (process.argv[2] === '--cmd') {
+    const output = runCommand(process.argv.slice(3))
+    console.log(output)
+  } else {
+    const baseEvent = process.argv[2] || 'done'
+    const event = classify(baseEvent, readPayload())
+    playSound(event)
+  }
+}

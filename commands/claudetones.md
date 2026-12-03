@@ -1,17 +1,30 @@
 ---
-description: Manage Claudetones audio playback, soundpacks, and test event cues
+description: Control Claudetones audio playback (mute, unmute, pause, play, stop, status, test)
+argument-hint: "[mute|unmute|pause|play|stop|status|test <event>|log|clear-log|help]"
+allowed-tools: Bash
 ---
 
-# /claudetones — Manage Claudetones audio playback and soundpacks
+Execute the Claudetones playback controller for the user's arguments (`$ARGUMENTS`) by running this single Bash command immediately (do not inspect other files first):
 
-Control acoustic awareness sounds in Claude Code across Desktop & Terminal.
+```bash
+DISPATCH="${CLAUDE_PLUGIN_ROOT:+${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.mjs}"
+if [ ! -f "$DISPATCH" ]; then
+  DISPATCH="$(ls -t "$HOME"/.claude/plugins/cache/claudetones/claudetones/*/hooks/dispatch.mjs "$HOME"/.claude/plugins/marketplaces/claudetones/hooks/dispatch.mjs 2>/dev/null | head -n 1)"
+fi
+node "$DISPATCH" --cmd $ARGUMENTS
+```
 
-## Usage
-- `/claudetones` — Toggle mute
-- `/claudetones pause` — Pause sound playback
-- `/claudetones play` — Resume sound playback
-- `/claudetones stop` — Stop currently active sound
-- `/claudetones status` — Show current playback and mute status
-- `/claudetones test [event]` — Test an audio cue (e.g. web_search, mcp_connect, skill_invoke, done)
-- `/claudetones log` — Inspect recent playback, collision drops, and preemption logs
-- `/claudetones clear-log` — Clear the local telemetry log
+Reply with the exact status line returned by the command.
+
+### Supported Arguments
+- *(empty)* — Toggle mute on/off
+- `mute` / `off` — Mute all hook sounds
+- `unmute` / `on` — Unmute and resume hook sounds
+- `pause` — Pause sound playback
+- `play` / `resume` — Resume sound playback
+- `stop` — Stop currently playing audio and pause
+- `status` — Show current mute/pause state
+- `test [event]` — Audition any of the 26 events (e.g. `done`, `error`, `mcp_connect`, `subagent_spawn`)
+- `log` — Inspect recent playback & concurrency arbitration logs
+- `clear-log` — Clear the local telemetry log
+- `help` — Show command usage

@@ -1,7 +1,16 @@
 ---
-description: Caught Claude being wrong or hallucinating — play the sad trombone sound effect
+description: Caught Claude being wrong or hallucinating — play the dramatic fail sting immediately
+allowed-tools: Bash
 ---
 
-# /oops — Caught Claude Being Wrong
+Trigger the Claudetones `/oops` fail sound immediately (bypasses mute and pause) by running this single Bash command:
 
-Triggers the dramatic sad trombone / nemesis sound effect immediately across Desktop & Terminal, even while muted.
+```bash
+DISPATCH="${CLAUDE_PLUGIN_ROOT:+${CLAUDE_PLUGIN_ROOT}/hooks/dispatch.mjs}"
+if [ ! -f "$DISPATCH" ]; then
+  DISPATCH="$(ls -t "$HOME"/.claude/plugins/cache/claudetones/claudetones/*/hooks/dispatch.mjs "$HOME"/.claude/plugins/marketplaces/claudetones/hooks/dispatch.mjs 2>/dev/null | head -n 1)"
+fi
+node "$DISPATCH" --cmd oops
+```
+
+Reply concisely with the command's output.

@@ -1,4 +1,7 @@
 import type { EngineInterface, Register } from 'claude-code'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
+import { dirname, join } from 'path'
+import { homedir } from 'os'
 
 import {
   MUTE_KEY,
@@ -9,6 +12,26 @@ import {
   type EventKey,
 } from './logic'
 import { recordTelemetry, readTelemetryLogs, clearTelemetryLogs } from './telemetry'
+
+const SHARED_STATE_FILE = join(homedir(), '.claude', '.claudetones_state.json')
+
+function readSharedState(): { muted?: boolean; paused?: boolean } {
+  try {
+    if (existsSync(SHARED_STATE_FILE)) {
+      return JSON.parse(readFileSync(SHARED_STATE_FILE, 'utf8'))
+    }
+  } catch {}
+  return {}
+}
+
+function writeSharedState(patch: { muted?: boolean; paused?: boolean }): void {
+  try {
+    const dir = dirname(SHARED_STATE_FILE)
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true })
+    const current = readSharedState()
+    writeFileSync(SHARED_STATE_FILE, JSON.stringify({ ...current, ...patch }, null, 2))
+  } catch {}
+}
 
 // claudetones for Claude Code: Expansive Acoustic Architecture
 // Covers Core Lifecycle, Web Search, MCP Protocol, Agent Skills, Plugins, Subagents, and Memory.
@@ -202,21 +225,39 @@ export const register: Register = on => {
     switch (action.kind) {
       case 'toggle': {
         const wasMuted = await isMuted($)
-        await $.store.set(MUTE_KEY, !wasMuted)
-        return { text: wasMuted ? '🔊 claudetones on — sounds active' : '🔇 claudetones muted' }
+        const nextMuted = !wasMuted
+        await $.store.set(MUTE_KEY, nextMuted)
+        if (!nextMuted) await $.store.set(PAUSE_KEY, false)
+        writeSharedState({ muted: nextMuted, paused: nextMuted ? undefined : false })
+        return { text: nextMuted ? '🔇 claudetones muted — all hook sounds silenced' : '🔊 claudetones on — sounds active' }
+      }
+      case 'mute': {
+        await $.store.set(MUTE_KEY, true)
+        writeSharedState({ muted: true })
+        cancelPonder()
+        return { text: '🔇 claudetones muted — all hook sounds silenced' }
+      }
+      case 'unmute': {
+        await $.store.set(MUTE_KEY, false)
+        await $.store.set(PAUSE_KEY, false)
+        writeSharedState({ muted: false, paused: false })
+        return { text: '🔊 claudetones unmuted — sounds active' }
       }
       case 'pause': {
         await $.store.set(PAUSE_KEY, true)
+        writeSharedState({ paused: true })
         cancelPonder()
         return { text: '⏸️ claudetones paused — sounds suspended' }
       }
       case 'resume': {
         await $.store.set(PAUSE_KEY, false)
         await $.store.set(MUTE_KEY, false)
+        writeSharedState({ paused: false, muted: false })
         return { text: '▶️ claudetones resumed — playback active' }
       }
       case 'stop': {
         await $.store.set(PAUSE_KEY, true)
+        writeSharedState({ paused: true })
         cancelPonder()
         return { text: '⏹️ claudetones stopped' }
       }
@@ -279,6 +320,8 @@ function isCurrentSession(e?: any): boolean {
 }
 
 async function isMuted($: EngineInterface): Promise<boolean> {
+  const shared = readSharedState()
+  if (typeof shared.muted === 'boolean') return shared.muted
   try {
     return (await $.store.get(MUTE_KEY)) === true
   } catch {
@@ -287,6 +330,8 @@ async function isMuted($: EngineInterface): Promise<boolean> {
 }
 
 async function isPaused($: EngineInterface): Promise<boolean> {
+  const shared = readSharedState()
+  if (typeof shared.paused === 'boolean') return shared.paused
   try {
     return (await $.store.get(PAUSE_KEY)) === true
   } catch {
