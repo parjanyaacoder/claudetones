@@ -237,8 +237,6 @@ export const CLAUDETONES_USAGE =
   '  /claudetones stop         stop current sound playback\n' +
   '  /claudetones test [event] test an event sound (e.g. web_search, mcp_connect, done)\n' +
   '  /claudetones status       show playback status\n' +
-  '  /claudetones log          inspect recent telemetry & concurrency arbitration log\n' +
-  '  /claudetones clear-log    clear the telemetry log\n' +
   '  /oops                     caught Claude being wrong'
 
 export type ClaudetonesAction =
@@ -250,8 +248,6 @@ export type ClaudetonesAction =
   | { kind: 'stop' }
   | { kind: 'test'; event: EventKey }
   | { kind: 'status' }
-  | { kind: 'log' }
-  | { kind: 'clear-log' }
   | { kind: 'help' }
   | { kind: 'error'; message: string }
 
@@ -267,8 +263,6 @@ export function parseClaudetones(args: string): ClaudetonesAction {
   if (sub === 'pause') return { kind: 'pause' }
   if (sub === 'play' || sub === 'resume') return { kind: 'resume' }
   if (sub === 'stop') return { kind: 'stop' }
-  if (sub === 'log' || sub === 'logs' || sub === 'telemetry') return { kind: 'log' }
-  if (sub === 'clear-log' || sub === 'clearlog') return { kind: 'clear-log' }
   if (sub === 'test') {
     const ev = (rest[0] || 'done').toLowerCase() as EventKey
     if (ev in EVENTS) {

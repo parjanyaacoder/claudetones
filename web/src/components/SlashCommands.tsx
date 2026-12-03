@@ -13,6 +13,20 @@ type CommandRow = {
 
 const COMMANDS: CommandRow[] = [
   {
+    command: '/claudetones mute',
+    params: '[none]',
+    description: 'Mutes all sound effects across Claude Code hooks immediately (alias: off).',
+    actionLabel: 'Mute',
+    soundType: 'pip',
+  },
+  {
+    command: '/claudetones unmute',
+    params: '[none]',
+    description: 'Unmutes and resumes acoustic cue playback (alias: on).',
+    actionLabel: 'Unmute',
+    soundType: 'boot',
+  },
+  {
     command: '/claudetones pause',
     params: '[none]',
     description: 'Pauses sound playback across all lifecycle events immediately.',
@@ -46,20 +60,6 @@ const COMMANDS: CommandRow[] = [
     description: 'Auditions an individual event cue (e.g. test done, test error, test web_search).',
     actionLabel: 'Test',
     soundType: 'click',
-  },
-  {
-    command: '/claudetones log',
-    params: '[none]',
-    description: 'Displays real-time telemetry log: events, played sounds, dropped collisions, and preemptions.',
-    actionLabel: 'Log',
-    soundType: 'tick',
-  },
-  {
-    command: '/claudetones clear-log',
-    params: '[none]',
-    description: 'Clears ~/.claude/claudetones_telemetry.log on disk.',
-    actionLabel: 'Clear',
-    soundType: 'pip',
   },
   {
     command: '/oops',

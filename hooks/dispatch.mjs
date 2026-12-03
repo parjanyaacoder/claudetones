@@ -8,7 +8,7 @@
  */
 
 import { spawn } from 'child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync, appendFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'fs'
 import { join, dirname, resolve } from 'path'
 import { fileURLToPath } from 'url'
 import { homedir } from 'os'
@@ -132,14 +132,11 @@ const USAGE =
   '  /claudetones stop         stop current sound and pause playback\n' +
   '  /claudetones test [event] test an event sound (e.g. done, error, mcp_connect)\n' +
   '  /claudetones status       show playback & mute status\n' +
-  '  /claudetones log          inspect recent telemetry & concurrency log\n' +
-  '  /claudetones clear-log    clear the telemetry log\n' +
   '  /oops                     caught Claude being wrong (plays even while muted)'
 
-// Shared state & telemetry files (read/written by both dispatch.mjs and register.ts)
+// Shared state file (read/written by both dispatch.mjs and register.ts)
 export const STATE_DIR = join(homedir(), '.claude')
 export const STATE_FILE = process.env.CLAUDETONES_STATE_FILE || join(STATE_DIR, '.claudetones_state.json')
-export const LOG_FILE = process.env.CLAUDETONES_LOG_FILE || join(STATE_DIR, 'claudetones_telemetry.log')
 const DEBOUNCE_MS = 250
 
 function ensureParentDir(filePath) {
@@ -176,15 +173,6 @@ export function writeState(patch) {
   return next
 }
 
-function logTelemetry(evt, action, sound, priority, elapsedMs, details = '') {
-  try {
-    ensureParentDir(LOG_FILE)
-    const time = new Date().toISOString().replace('T', ' ').slice(0, 23)
-    const line = `[${time}] [${evt.toUpperCase().padEnd(18)}] ${action.padEnd(18)} | sound: ${sound} (prio: ${priority}, elapsed: ${elapsedMs}ms) ${details}\n`
-    appendFileSync(LOG_FILE, line)
-  } catch {}
-}
-
 function killActiveSound(state) {
   const pid = Number(state?.lastPid || 0)
   if (!pid || pid <= 1) return false
@@ -204,42 +192,17 @@ function checkAndLock(evt, force = false) {
   const elapsed = now - (state.lastTime || 0)
 
   if (!force && evt !== 'oops') {
-    if (state.muted) {
-      logTelemetry(evt, 'SKIPPED_MUTED', relPath, priority, elapsed, 'Playback muted by user')
-      return false
-    }
-    if (state.paused) {
-      logTelemetry(evt, 'SKIPPED_PAUSED', relPath, priority, elapsed, 'Playback paused by user')
+    if (state.muted || state.paused) {
       return false
     }
     if (elapsed < DEBOUNCE_MS) {
       if (priority <= (state.lastPriority || 0)) {
-        logTelemetry(
-          evt,
-          'SKIPPED_COLLISION',
-          relPath,
-          priority,
-          elapsed,
-          `Parallel event within ${DEBOUNCE_MS}ms dropped (prio ${priority} <= ${state.lastPriority})`
-        )
         return false
-      } else {
-        killActiveSound(state)
-        logTelemetry(
-          evt,
-          'SUPERSEDED_STOPPED',
-          relPath,
-          priority,
-          elapsed,
-          `Preempted previous [${state.lastSound || 'sound'}] (prio ${priority} > ${state.lastPriority})`
-        )
       }
-    } else {
-      logTelemetry(evt, 'PLAYED', relPath, priority, elapsed, 'Dispatched to OS audio process')
+      killActiveSound(state)
     }
   } else {
     killActiveSound(state)
-    logTelemetry(evt, 'PLAYED', relPath, priority, elapsed, force ? 'Manual audition' : 'Explicit /oops trigger')
   }
 
   writeState({
@@ -364,27 +327,6 @@ export function runCommand(rawArgs = []) {
   if (sub === 'oops') {
     playSound('oops', { force: true })
     return '😔 caught in 4k, captain'
-  }
-
-  if (sub === 'log' || sub === 'logs' || sub === 'telemetry') {
-    try {
-      if (!existsSync(LOG_FILE)) return 'No claudetones telemetry logged yet.'
-      const lines = readFileSync(LOG_FILE, 'utf8').trim().split('\n').filter(Boolean)
-      if (lines.length === 0) return 'No claudetones telemetry logged yet.'
-      return `📋 Claudetones Telemetry & Concurrency Audit Log:\n\n${lines.slice(-12).join('\n')}`
-    } catch (err) {
-      return `Error reading telemetry log: ${err?.message || err}`
-    }
-  }
-
-  if (sub === 'clear-log' || sub === 'clearlog') {
-    try {
-      ensureParentDir(LOG_FILE)
-      writeFileSync(LOG_FILE, '')
-      return '🗑️ Claudetones telemetry log cleared.'
-    } catch {
-      return 'Failed to clear telemetry log.'
-    }
   }
 
   if (sub === 'help' || sub === '--help' || sub === '-h') {

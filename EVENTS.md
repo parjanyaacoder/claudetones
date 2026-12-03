@@ -65,6 +65,6 @@ All audio clips are sourced **100% exclusively from [Myinstants](https://www.myi
 | `/claudetones stop` | Stop active sound |
 | `/claudetones test [event]` | Audition any event sound (e.g. `test_pass`, `web_search`, `dangerous_command`) |
 | `/claudetones status` | Show active session and playback state |
-| `/claudetones log` | Show running telemetry, parallel collision drops, and preemption |
-| `/claudetones clear-log` | Clear the local telemetry log |
+| `/claudetones mute` | Mute all hook sounds (alias: `off`) |
+| `/claudetones unmute` | Unmute and resume hook sounds (alias: `on`) |
 | `/oops` | Play the hallucination buster sound |

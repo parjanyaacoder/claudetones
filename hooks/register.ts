@@ -11,7 +11,7 @@ import {
   pickClip,
   type EventKey,
 } from './logic'
-import { recordTelemetry, readTelemetryLogs, clearTelemetryLogs } from './telemetry'
+import { recordTelemetry } from './telemetry'
 
 const SHARED_STATE_FILE = join(homedir(), '.claude', '.claudetones_state.json')
 
@@ -273,16 +273,6 @@ export const register: Register = on => {
         return {
           text: `🔊 Status: Active & listening (Session: ${currentSessionId ? currentSessionId.slice(0, 12) : 'active'})`,
         }
-      }
-      case 'log': {
-        const logs = readTelemetryLogs(12)
-        return {
-          text: `📋 Claudetones Telemetry & Concurrency Audit Log:\n\n${logs}`,
-        }
-      }
-      case 'clear-log': {
-        clearTelemetryLogs()
-        return { text: '🗑️ Claudetones telemetry log cleared.' }
       }
       case 'help': {
         return { text: CLAUDETONES_USAGE }

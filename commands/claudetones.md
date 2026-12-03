@@ -1,6 +1,6 @@
 ---
 description: Control Claudetones audio playback (mute, unmute, pause, play, stop, status, test)
-argument-hint: "[mute|unmute|pause|play|stop|status|test <event>|log|clear-log|help]"
+argument-hint: "[mute|unmute|pause|play|stop|status|test <event>|help]"
 allowed-tools: Bash
 ---
 
@@ -25,6 +25,4 @@ Reply with the exact status line returned by the command.
 - `stop` — Stop currently playing audio and pause
 - `status` — Show current mute/pause state
 - `test [event]` — Audition any of the 26 events (e.g. `done`, `error`, `mcp_connect`, `subagent_spawn`)
-- `log` — Inspect recent playback & concurrency arbitration logs
-- `clear-log` — Clear the local telemetry log
 - `help` — Show command usage

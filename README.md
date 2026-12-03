@@ -111,8 +111,6 @@ Control playback directly from inside any Claude Code session:
 | `/claudetones stop` | Stop the currently playing sound immediately |
 | `/claudetones test [event]` | Audition any of the 26 events on demand (e.g. `/claudetones test done`, `/claudetones test mcp_connect`) |
 | `/claudetones status` | Show current mute and playback state |
-| `/claudetones log` | Inspect recent local dispatch & priority arbitration logs |
-| `/claudetones clear-log` | Clear the local log |
 | `/oops` | Caught Claude hallucinating? Fires the dramatic fail sting even when muted |
 
 ---
