@@ -7,6 +7,7 @@ import DesktopSimulation from '@/components/DesktopSimulation'
 import SoundboardMatrix from '@/components/SoundboardMatrix'
 import SlashCommands from '@/components/SlashCommands'
 import { GITHUB_URL } from '@/lib/catalog'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 export default function Home() {
   const [copied, setCopied] = useState(false)
@@ -46,16 +47,20 @@ export default function Home() {
     }
   }, [])
 
-  const copyCliCommand = () => {
-    navigator.clipboard.writeText(PLUGIN_ONE_LINER)
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
+  const copyCliCommand = async () => {
+    const ok = await copyTextToClipboard(PLUGIN_ONE_LINER)
+    if (ok) {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    }
   }
 
-  const copyBottomCommand = () => {
-    navigator.clipboard.writeText(PLUGIN_ONE_LINER)
-    setBottomCopied(true)
-    setTimeout(() => setBottomCopied(false), 2000)
+  const copyBottomCommand = async () => {
+    const ok = await copyTextToClipboard(PLUGIN_ONE_LINER)
+    if (ok) {
+      setBottomCopied(true)
+      setTimeout(() => setBottomCopied(false), 2000)
+    }
   }
 
   const toggleFaq = (idx: number) => {

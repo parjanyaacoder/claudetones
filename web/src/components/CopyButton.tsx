@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 export default function CopyButton({
   value,
@@ -14,12 +15,10 @@ export default function CopyButton({
   const [copied, setCopied] = useState(false)
 
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(value)
+    const ok = await copyTextToClipboard(value)
+    if (ok) {
       setCopied(true)
       setTimeout(() => setCopied(false), 1500)
-    } catch {
-      // clipboard can be blocked (insecure context / permissions) — fail quiet
     }
   }
 

@@ -309,7 +309,7 @@ async function applyPackByCode(rawCode) {
   const url = `${SITE_ORIGIN}/api/packs/${encodeURIComponent(code)}?install=1`
   let res
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(6000) })
+    res = await fetch(url, { signal: AbortSignal.timeout(10000) })
   } catch (err) {
     return `❌ Could not reach ${SITE_ORIGIN} to fetch pack "${code}": ${err?.message || err}`
   }
@@ -331,7 +331,7 @@ async function applyPackByCode(rawCode) {
     const cachedPath = join(PACK_CACHE_DIR, basename(cleanRel))
     if (!existsSync(bundledPath) && !existsSync(cachedPath)) {
       try {
-        const audioRes = await fetch(`${SITE_ORIGIN}/${cleanRel}`, { signal: AbortSignal.timeout(6000) })
+        const audioRes = await fetch(`${SITE_ORIGIN}/${cleanRel}`, { signal: AbortSignal.timeout(10000) })
         if (audioRes.ok) {
           ensureDir(PACK_CACHE_DIR)
           const buf = Buffer.from(await audioRes.arrayBuffer())

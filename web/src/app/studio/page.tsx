@@ -11,6 +11,7 @@ import {
   type ToneCategory,
 } from '@/lib/studio-tones'
 import { GITHUB_URL } from '@/lib/catalog'
+import { copyTextToClipboard } from '@/lib/clipboard'
 
 export default function StudioPage() {
   useEffect(() => {
@@ -42,9 +43,9 @@ export default function StudioPage() {
     return initial
   })
 
-  // Export & Pack Code Publish State
-  const [packName, setPackName] = useState('arcade-flow')
-  const [authorName, setAuthorName] = useState('community-dev')
+  // Export & Pack Code Publish State (empty by default so inputs use placeholders)
+  const [packName, setPackName] = useState('')
+  const [authorName, setAuthorName] = useState('')
   const [isExporting, setIsExporting] = useState(false)
   const [isPublishing, setIsPublishing] = useState(false)
   const [publishedPack, setPublishedPack] = useState<{
@@ -225,7 +226,7 @@ export default function StudioPage() {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify({
-          name: packName.trim() || 'custom-pack',
+          name: packName.trim() || 'arcade-flow',
           author: authorName.trim() || 'community-dev',
           events: customEventsPayload,
         }),
@@ -263,32 +264,49 @@ export default function StudioPage() {
     try {
       const zip = new JSZip()
       const soundsFolder = zip.folder('sounds')
+      const blobCache = new Map<string, Blob>()
 
       const eventsManifest: Record<string, string> = {}
+      const effectivePackName = packName.trim() || 'arcade-flow'
+      const effectiveAuthorName = authorName.trim() || 'community-dev'
+
+      const fetchAudioBlob = async (src: string): Promise<Blob | null> => {
+        if (blobCache.has(src)) return blobCache.get(src)!
+        try {
+          const res = await fetch(src)
+          if (!res.ok) return null
+          const blob = await res.blob()
+          blobCache.set(src, blob)
+          return blob
+        } catch {
+          return null
+        }
+      }
 
       for (const ev of AGENT_EVENTS) {
         const toneId = eventMapping[ev.id]
-        const tone = STUDIO_TONES.find((t) => t.id === toneId) || STUDIO_TONES[0]
-        const filename = `${ev.key.replace(/[^a-zA-Z0-9_-]/g, '_')}.mp3`
-        eventsManifest[ev.key] = filename
+        const customTone = toneId ? STUDIO_TONES.find((t) => t.id === toneId) : undefined
+        const audioSrc = customTone?.audioSrc || `/${ev.defaultClip}`
+        const extMatch = audioSrc.match(/\.(mp3|wav|ogg|m4a)(?:$|\?)/i)
+        const ext = extMatch ? extMatch[1].toLowerCase() : 'mp3'
+        const filename = `${ev.pluginEvent}.${ext}`
+        eventsManifest[ev.pluginEvent] = `sounds/${filename}`
 
-        if (tone.audioSrc) {
-          try {
-            const res = await fetch(tone.audioSrc)
-            const blob = await res.blob()
-            soundsFolder?.file(filename, blob)
-          } catch {
-            soundsFolder?.file(filename, `// Claudetones synthetic tone: ${tone.name} (${tone.frequency}Hz)`)
-          }
+        const blob = await fetchAudioBlob(audioSrc)
+        if (blob) {
+          soundsFolder?.file(filename, blob)
         } else {
-          soundsFolder?.file(filename, `// Claudetones synthetic tone: ${tone.name} (${tone.frequency}Hz)`)
+          soundsFolder?.file(
+            filename,
+            `// Claudetones fallback placeholder for ${ev.pluginEvent} (${audioSrc})`
+          )
         }
       }
 
       const manifest = {
-        name: packName || 'custom-soundpack',
+        name: effectivePackName,
         version: '1.0.0',
-        author: authorName || 'claudetones-dev',
+        author: effectiveAuthorName,
         description: 'Bespoke acoustic soundpack composed in Claudetones Studio',
         events: eventsManifest,
       }
@@ -296,14 +314,14 @@ export default function StudioPage() {
       zip.file('pack.json', JSON.stringify(manifest, null, 2))
       zip.file(
         'README.md',
-        `# ${packName}\n\nCreated with Claudetones Soundpack Studio.\n\n## Installation\n\`\`\`bash\nclaude plugin soundpack install ./${packName}.zip\n\`\`\`\n`
+        `# ${effectivePackName}\n\nCreated with Claudetones Soundpack Studio.\n\n## Installation\nGenerate a Pack Code in Studio and run:\n\`\`\`\n/claudetones:claudetones pack <CODE>\n\`\`\`\n`
       )
 
       const zipBlob = await zip.generateAsync({ type: 'blob' })
       const downloadUrl = URL.createObjectURL(zipBlob)
       const a = document.createElement('a')
       a.href = downloadUrl
-      a.download = `${packName || 'soundpack'}.zip`
+      a.download = `${effectivePackName}.zip`
       document.body.appendChild(a)
       a.click()
       document.body.removeChild(a)
@@ -320,28 +338,30 @@ export default function StudioPage() {
     ? publishedPack.command
     : `/claudetones:claudetones pack <GENERATE-CODE-BELOW>`
 
-  const copyCliCommand = () => {
+  const copyCliCommand = async () => {
     if (!publishedPack) return
-    navigator.clipboard.writeText(publishedPack.command)
-    setCopiedCli(true)
-    setTimeout(() => setCopiedCli(false), 2000)
+    const ok = await copyTextToClipboard(publishedPack.command)
+    if (ok) {
+      setCopiedCli(true)
+      setTimeout(() => setCopiedCli(false), 2000)
+    }
   }
 
   return (
-    <div className="relative min-h-screen bg-[#0e0d0c] text-on-surface flex flex-col font-sans selection:bg-primary-container selection:text-on-primary-container">
+    <div className="relative min-h-screen overflow-x-clip bg-[#0e0d0c] text-on-surface flex flex-col font-sans selection:bg-primary-container selection:text-on-primary-container">
       {/* Background Architectural Grid Pattern & Atmosphere */}
       <div className="fixed inset-0 bg-grid-pattern opacity-30 pointer-events-none" />
       <div className="fixed top-1/4 left-1/2 -translate-x-1/2 w-[900px] h-[550px] bg-primary-container/10 blur-[180px] pointer-events-none rounded-full" />
 
       {/* ================= FULL-WIDTH TOP NAVIGATION BAR ================= */}
       <header className="sticky top-0 z-50 w-full bg-[#181615]/90 backdrop-blur-md border-b border-[#2E2B28] select-none">
-        <div className="h-16 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between">
-          <div className="flex items-center gap-6">
-            <Link href="/" className="flex items-center gap-2.5 group focus:outline-none">
+        <div className="h-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-12 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-3 lg:gap-6 min-w-0">
+            <Link href="/" className="flex items-center gap-2 sm:gap-2.5 group focus:outline-none shrink-0">
               <div className="w-8 h-8 rounded-lg bg-primary-container/20 border border-primary-container/40 flex items-center justify-center text-primary-container group-hover:scale-105 transition-transform">
                 <span className="material-symbols-outlined text-[19px]">graphic_eq</span>
               </div>
-              <span className="font-serif text-xl tracking-tight font-medium text-on-surface">
+              <span className="font-serif text-lg sm:text-xl tracking-tight font-medium text-on-surface">
                 claudetones
               </span>
             </Link>
@@ -382,7 +402,7 @@ export default function StudioPage() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -397,7 +417,8 @@ export default function StudioPage() {
               href={GITHUB_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-tertiary-fixed text-xs font-mono transition-colors border border-outline-variant/30"
+              aria-label="GitHub repository"
+              className="inline-flex items-center gap-2 px-2 sm:px-3.5 py-1.5 rounded-lg bg-surface-container-high hover:bg-surface-bright text-tertiary-fixed text-xs font-mono transition-colors border border-outline-variant/30 shrink-0"
             >
               <svg className="w-4 h-4 fill-current" viewBox="0 0 24 24">
                 <path
@@ -406,15 +427,16 @@ export default function StudioPage() {
                   d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"
                 />
               </svg>
-              <span>GitHub</span>
+              <span className="hidden sm:inline">GitHub</span>
             </a>
 
             <button
               type="button"
               onClick={() => setActiveStep(3)}
-              className="inline-flex items-center justify-center px-4 py-1.5 rounded-lg bg-primary-container text-on-primary-container font-label-md text-label-md hover:bg-primary hover:text-on-primary transition-all duration-200 shadow-md font-medium cursor-pointer"
+              className="inline-flex items-center justify-center px-2.5 sm:px-4 py-1.5 rounded-lg bg-primary-container text-on-primary-container font-label-md text-xs sm:text-label-md hover:bg-primary hover:text-on-primary transition-all duration-200 shadow-md font-medium cursor-pointer whitespace-nowrap shrink-0"
             >
-              Export Soundpack
+              <span className="sm:hidden">Export</span>
+              <span className="hidden sm:inline">Export Soundpack</span>
             </button>
 
             <Link
@@ -486,14 +508,14 @@ export default function StudioPage() {
 
       {/* ================= FULL-WIDTH SUB-HEADER 3-STEP STEPPER ================= */}
       <div className="w-full border-b border-[#201D1B] bg-[#141211] select-none">
-        <div className="h-14 max-w-7xl mx-auto px-6 lg:px-12 flex items-center justify-between gap-4 overflow-x-auto">
+        <div className="h-14 max-w-7xl mx-auto px-3 sm:px-6 lg:px-12 flex items-center justify-between gap-1.5 sm:gap-4 overflow-x-auto">
           {/* 3-Step Stepper Pills */}
-          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          <div className="flex items-center gap-1 sm:gap-3 shrink-0">
             {/* Step 1 */}
             <button
               type="button"
               onClick={() => setActiveStep(1)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-mono transition-all flex items-center gap-1 sm:gap-2 cursor-pointer whitespace-nowrap ${
                 activeStep === 1
                   ? "bg-primary-container text-on-primary-container font-semibold shadow-sm"
                   : "bg-[#1C1917] text-tertiary hover:text-on-surface border border-[#2D2825]"
@@ -502,7 +524,7 @@ export default function StudioPage() {
               <span>1</span>
               <span className="hidden sm:inline">Select </span><span>Sounds</span>
               <span
-                className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                className={`hidden sm:inline-flex px-1.5 py-0.2 rounded-full text-[10px] ${
                   activeStep === 1 ? "bg-black/25 text-white" : "bg-primary-container/20 text-primary-container"
                 }`}
               >
@@ -516,7 +538,7 @@ export default function StudioPage() {
             <button
               type="button"
               onClick={() => setActiveStep(2)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-mono transition-all flex items-center gap-1 sm:gap-2 cursor-pointer whitespace-nowrap ${
                 activeStep === 2
                   ? "bg-primary-container text-on-primary-container font-semibold shadow-sm"
                   : "bg-[#1C1917] text-tertiary hover:text-on-surface border border-[#2D2825]"
@@ -532,7 +554,7 @@ export default function StudioPage() {
             <button
               type="button"
               onClick={() => setActiveStep(3)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-mono transition-all flex items-center gap-2 cursor-pointer ${
+              className={`px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-xs font-mono transition-all flex items-center gap-1 sm:gap-2 cursor-pointer whitespace-nowrap ${
                 activeStep === 3
                   ? "bg-primary-container text-on-primary-container font-semibold shadow-sm"
                   : "bg-[#1C1917] text-tertiary hover:text-on-surface border border-[#2D2825]"
@@ -547,7 +569,7 @@ export default function StudioPage() {
           <button
             type="button"
             onClick={handleRandomize26}
-            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#201D1A] hover:bg-[#2B2724] border border-[#352F2B] text-tertiary-fixed text-xs font-mono transition-colors shrink-0 cursor-pointer"
+            className="flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-lg bg-[#201D1A] hover:bg-[#2B2724] border border-[#352F2B] text-tertiary-fixed text-[11px] sm:text-xs font-mono transition-colors shrink-0 cursor-pointer whitespace-nowrap"
           >
             <span>🎲</span>
             <span className="hidden sm:inline">Random </span><span>26<span className="hidden sm:inline"> Presets</span></span>
@@ -618,7 +640,7 @@ export default function StudioPage() {
           <section
             ref={catalogSectionRef}
             id="catalog-section"
-            className="w-full max-w-7xl mx-auto p-6 sm:p-8 space-y-6 scroll-mt-16"
+            className="w-full max-w-7xl mx-auto p-4 sm:p-8 space-y-6 scroll-mt-16"
           >
             {/* Catalog Section Header with Search Bar */}
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
@@ -810,7 +832,7 @@ export default function StudioPage() {
 
       {/* ================= STEP 2: EVENT MAPPING VIEW ================= */}
       {activeStep === 2 && (
-        <main className="w-full max-w-7xl mx-auto p-6 sm:p-8 space-y-6 flex-1 pb-24">
+        <main className="w-full max-w-7xl mx-auto p-4 sm:p-8 space-y-6 flex-1 pb-24">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-[#25221F] gap-4">
             <div>
               <h2 className="font-serif text-2xl font-medium text-on-surface">Map to 26 Agent Lifecycle Events</h2>
@@ -896,12 +918,12 @@ export default function StudioPage() {
                   </div>
 
                   {/* Right: Sound Selector + Mini Play button */}
-                  <div className="flex items-center gap-3 shrink-0">
+                  <div className="flex items-center gap-2 sm:gap-3 w-full md:w-auto min-w-0 shrink-0">
                     <button
                       type="button"
                       disabled={!assignedTone}
                       onClick={() => assignedTone && handlePlayTone(assignedTone)}
-                      className={`w-7 h-7 rounded-full flex items-center justify-center transition-all ${
+                      className={`w-7 h-7 rounded-full flex items-center justify-center transition-all shrink-0 ${
                         !assignedTone
                           ? 'bg-[#1B1816] text-outline/40 border border-[#282420] cursor-not-allowed'
                           : isPlaying
@@ -922,7 +944,7 @@ export default function StudioPage() {
                         const newId = e.target.value
                         setEventMapping((prev) => ({ ...prev, [ev.id]: newId }))
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[#141210] border border-[#332E2A] text-xs font-mono text-on-surface focus:outline-none focus:border-primary-container cursor-pointer max-w-[240px]"
+                      className="px-2.5 sm:px-3 py-1.5 rounded-lg bg-[#141210] border border-[#332E2A] text-xs font-mono text-on-surface focus:outline-none focus:border-primary-container cursor-pointer flex-1 min-w-0 md:flex-none md:max-w-[240px]"
                     >
                       <option value="">— Keep Default Sound —</option>
                       {dropdownOptions.map((t) => (
@@ -951,7 +973,7 @@ export default function StudioPage() {
 
       {/* ================= STEP 3: EXPORT & PUBLISH VIEW ================= */}
       {activeStep === 3 && (
-        <main className="w-full max-w-3xl mx-auto p-6 sm:p-10 space-y-8 flex-1 pb-24">
+        <main className="w-full max-w-3xl mx-auto p-4 sm:p-10 space-y-8 flex-1 pb-24">
           <div className="text-center">
             <span className="w-10 h-10 rounded-2xl bg-primary-container/20 border border-primary-container/40 flex items-center justify-center text-primary-container mx-auto mb-3">
               <span className="material-symbols-outlined text-[22px]">package_2</span>
@@ -1030,8 +1052,8 @@ export default function StudioPage() {
                   <label className="block text-[11px] font-mono text-tertiary mb-1">
                     Run inside Claude Code Desktop or Terminal:
                   </label>
-                  <div className="flex items-center justify-between p-3 rounded-xl bg-[#0F0D0C] border border-[#2E2825] font-mono text-xs text-on-surface">
-                    <span className="truncate text-primary-container font-semibold">{cliInstallCommand}</span>
+                  <div className="flex items-center justify-between gap-2 p-3 rounded-xl bg-[#0F0D0C] border border-[#2E2825] font-mono text-xs text-on-surface min-w-0">
+                    <span className="truncate min-w-0 text-primary-container font-semibold">{cliInstallCommand}</span>
                     <button
                       type="button"
                       onClick={copyCliCommand}

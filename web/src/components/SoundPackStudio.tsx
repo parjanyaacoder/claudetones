@@ -2,6 +2,7 @@
 
 import React, { useState, useRef } from 'react'
 import JSZip from 'jszip'
+import { copyTextToClipboard } from '@/lib/clipboard'
 import { audioEngine, useAudioState, type SoundType } from '@/lib/audio'
 
 type EventItem = {
@@ -314,11 +315,13 @@ export default function SoundPackStudio() {
     }
   }
 
-  const handleCopyCli = () => {
+  const handleCopyCli = async () => {
     const slug = packName.toLowerCase().replace(/[^a-z0-9_-]/g, '-') || 'custom-pack'
-    navigator.clipboard.writeText(`/claudetones pack ${slug}`)
-    setCopiedCli(true)
-    setTimeout(() => setCopiedCli(false), 2000)
+    const ok = await copyTextToClipboard(`/claudetones pack ${slug}`)
+    if (ok) {
+      setCopiedCli(true)
+      setTimeout(() => setCopiedCli(false), 2000)
+    }
   }
 
   return (

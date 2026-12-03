@@ -56,20 +56,44 @@ function generatePackCode(packName: string): string {
   return `${prefix}-${suffix}`
 }
 
-export function sanitizeEventsMap(raw: unknown): Record<string, string> {
-  if (!raw || typeof raw !== 'object') return {}
+export function validateAndSanitizeEventsMap(raw: unknown): Record<string, string> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    throw new Error('Invalid events payload: expected an object mapping event keys to sound clips.')
+  }
   const clean: Record<string, string> = {}
   for (const [ev, clipVal] of Object.entries(raw as Record<string, unknown>)) {
     const key = String(ev).trim().toLowerCase()
-    if (!VALID_PLUGIN_EVENTS.has(key)) continue
-    const rawClip = String(clipVal || '')
-      .trim()
-      .replace(/^\/?sounds\//, '')
-    if (!rawClip || rawClip.includes('..') || rawClip.includes('/') || rawClip.includes('\\')) continue
-    if (!/\.(mp3|wav|ogg|m4a)$/i.test(rawClip)) continue
+    if (!VALID_PLUGIN_EVENTS.has(key)) {
+      throw new Error(`Invalid event key: "${key}".`)
+    }
+    const rawStr = String(clipVal ?? '').trim()
+    const rawClip = rawStr.replace(/^\/?sounds\//, '')
+    if (
+      !rawClip ||
+      rawClip.includes('..') ||
+      rawClip.includes('/') ||
+      rawClip.includes('\\') ||
+      rawClip.includes('\0')
+    ) {
+      throw new Error(`Invalid sound clip filename for event "${key}".`)
+    }
+    if (!/\.(mp3|wav|ogg|m4a)$/i.test(rawClip)) {
+      throw new Error(`Unsupported audio format for event "${key}". Expected .mp3, .wav, .ogg, or .m4a.`)
+    }
     clean[key] = `sounds/${rawClip}`
   }
+  if (Object.keys(clean).length === 0) {
+    throw new Error('Select at least 1 event sound before generating a pack code.')
+  }
   return clean
+}
+
+export function sanitizeEventsMap(raw: unknown): Record<string, string> {
+  try {
+    return validateAndSanitizeEventsMap(raw)
+  } catch {
+    return {}
+  }
 }
 
 async function loadLocalPacks(): Promise<Record<string, SoundPackRecord>> {
@@ -102,11 +126,7 @@ export async function createSoundPack(input: {
     String(input.author || 'community-dev')
       .trim()
       .slice(0, 40) || 'community-dev'
-  const events = sanitizeEventsMap(input.events)
-
-  if (Object.keys(events).length === 0) {
-    throw new Error('Select at least 1 event sound before generating a pack code.')
-  }
+  const events = validateAndSanitizeEventsMap(input.events)
 
   const sql = await ensureTables()
   if (sql) {

@@ -45,6 +45,7 @@ export type AgentEvent = {
   id: string
   key: string
   pluginEvent: string
+  defaultClip: string
   name: string
   trigger: string
   category: 'core' | 'tools' | 'git' | 'agent' | 'guardrails'
@@ -52,32 +53,32 @@ export type AgentEvent = {
 }
 
 export const AGENT_EVENTS: AgentEvent[] = [
-  { id: 'ev-1', key: 'session.start', pluginEvent: 'session_start', name: 'Session Boot', trigger: 'Claude Code CLI launches and connects', category: 'core', defaultToneId: 'tone-1' },
-  { id: 'ev-2', key: 'turn.start', pluginEvent: 'reasoning', name: 'Reasoning & Planning', trigger: 'User prompt received, turn reasoning begins', category: 'core', defaultToneId: 'tone-2' },
-  { id: 'ev-3', key: 'turn.ponder', pluginEvent: 'long_reasoning', name: 'Deep Architecture Ponder', trigger: 'Turn reasoning duration exceeds 8 seconds', category: 'core', defaultToneId: 'tone-3' },
-  { id: 'ev-4', key: 'tool.bash', pluginEvent: 'terminal_command', name: 'Bash Execution', trigger: 'Shell commands executed via Bash tool', category: 'tools', defaultToneId: 'tone-7' },
-  { id: 'ev-5', key: 'tool.edit', pluginEvent: 'file_edit', name: 'File Mutation (Edit)', trigger: 'File edits, writes, and unified patch application', category: 'tools', defaultToneId: 'tone-9' },
-  { id: 'ev-6', key: 'tool.read', pluginEvent: 'file_read', name: 'File Inspection (Read)', trigger: 'File views, glob directory walks, grep scans', category: 'tools', defaultToneId: 'tone-10' },
-  { id: 'ev-7', key: 'tool.search', pluginEvent: 'web_search', name: 'Live Web Search', trigger: 'WebSearch or web fetch query initiated', category: 'tools', defaultToneId: 'tone-19' },
-  { id: 'ev-8', key: 'turn.complete', pluginEvent: 'done', name: 'Turn Complete (Success)', trigger: 'Agent finishes turn and presents verified response', category: 'core', defaultToneId: 'tone-13' },
-  { id: 'ev-9', key: 'turn.error', pluginEvent: 'error', name: 'Tool Execution Error', trigger: 'Tool execution fails or returns error exit code', category: 'core', defaultToneId: 'tone-27' },
-  { id: 'ev-10', key: 'turn.abort', pluginEvent: 'turn_abort', name: 'Turn Aborted', trigger: 'User cancels or interrupts turn (Esc key)', category: 'core', defaultToneId: 'tone-24' },
-  { id: 'ev-11', key: 'git.commit', pluginEvent: 'git_commit', name: 'Git Commit Landed', trigger: 'git commit command executed successfully', category: 'git', defaultToneId: 'tone-12' },
-  { id: 'ev-12', key: 'git.push', pluginEvent: 'git_push', name: 'Git Push Remote', trigger: 'git push commits transmitted to remote repository', category: 'git', defaultToneId: 'tone-18' },
-  { id: 'ev-13', key: 'package.install', pluginEvent: 'package_install', name: 'Package Installation', trigger: 'npm install, pip install, or cargo add completed', category: 'tools', defaultToneId: 'tone-23' },
-  { id: 'ev-14', key: 'test.pass', pluginEvent: 'test_pass', name: 'Test Suite Passed', trigger: 'Test runner exits code 0 with all assertions green', category: 'tools', defaultToneId: 'tone-28' },
-  { id: 'ev-15', key: 'test.fail', pluginEvent: 'test_fail', name: 'Test Suite Failed', trigger: 'Unit or integration tests fail', category: 'tools', defaultToneId: 'tone-27' },
-  { id: 'ev-16', key: 'dangerous_command', pluginEvent: 'dangerous_command', name: 'Destructive Command Guard', trigger: 'rm -rf, DROP TABLE, or force push detected', category: 'guardrails', defaultToneId: 'tone-21' },
-  { id: 'ev-17', key: 'security_alert', pluginEvent: 'security_alert', name: 'Secret / Credential Alert', trigger: 'Touching .env files, API keys, or private certs', category: 'guardrails', defaultToneId: 'tone-21' },
-  { id: 'ev-18', key: 'subagent.spawn', pluginEvent: 'subagent_spawn', name: 'Subagent Spawned', trigger: 'Task delegation or swarm subagent fork', category: 'agent', defaultToneId: 'tone-18' },
-  { id: 'ev-19', key: 'skill.invoke', pluginEvent: 'skill_invoke', name: 'Agent Skill Activated', trigger: 'Specialized SKILL.md capability executed', category: 'agent', defaultToneId: 'tone-14' },
-  { id: 'ev-20', key: 'plugin.install', pluginEvent: 'plugin_install', name: 'Plugin Installed', trigger: 'Marketplace plugin added or enabled', category: 'agent', defaultToneId: 'tone-20' },
-  { id: 'ev-21', key: 'permission.request', pluginEvent: 'permission_request', name: 'Permission Prompt', trigger: 'Terminal asks user confirmation for command execution', category: 'guardrails', defaultToneId: 'tone-32' },
-  { id: 'ev-22', key: 'context.compact', pluginEvent: 'context_compact', name: 'Context Memory Compacted', trigger: 'PreCompact hook or /compact command cleans memory', category: 'agent', defaultToneId: 'tone-23' },
-  { id: 'ev-23', key: 'oops', pluginEvent: 'oops', name: 'Hallucination Catch', trigger: '/oops correction command executed', category: 'agent', defaultToneId: 'tone-24' },
-  { id: 'ev-24', key: 'mcp.connect', pluginEvent: 'mcp_connect', name: 'MCP Server Connected', trigger: 'Model Context Protocol client initializes', category: 'tools', defaultToneId: 'tone-16' },
-  { id: 'ev-25', key: 'mcp.tool_call', pluginEvent: 'mcp_tool_call', name: 'MCP Tool Run', trigger: 'External tool executed via MCP connection', category: 'tools', defaultToneId: 'tone-15' },
-  { id: 'ev-26', key: 'tool.call', pluginEvent: 'tool_call', name: 'General Tool Call', trigger: 'Any other Claude Code tool invocation', category: 'tools', defaultToneId: 'tone-30' },
+  { id: 'ev-1', key: 'session.start', pluginEvent: 'session_start', defaultClip: 'sounds/windows-xp-startup.mp3', name: 'Session Boot', trigger: 'Claude Code CLI launches and connects', category: 'core', defaultToneId: 'tone-1' },
+  { id: 'ev-2', key: 'turn.start', pluginEvent: 'reasoning', defaultClip: 'sounds/ring.wav', name: 'Reasoning & Planning', trigger: 'User prompt received, turn reasoning begins', category: 'core', defaultToneId: 'tone-2' },
+  { id: 'ev-3', key: 'turn.ponder', pluginEvent: 'long_reasoning', defaultClip: 'sounds/timer.mp3', name: 'Deep Architecture Ponder', trigger: 'Turn reasoning duration exceeds 8 seconds', category: 'core', defaultToneId: 'tone-3' },
+  { id: 'ev-4', key: 'tool.bash', pluginEvent: 'terminal_command', defaultClip: 'sounds/keyboard-click.mp3', name: 'Bash Execution', trigger: 'Shell commands executed via Bash tool', category: 'tools', defaultToneId: 'tone-7' },
+  { id: 'ev-5', key: 'tool.edit', pluginEvent: 'file_edit', defaultClip: 'sounds/pro-tool-call.mp3', name: 'File Mutation (Edit)', trigger: 'File edits, writes, and unified patch application', category: 'tools', defaultToneId: 'tone-9' },
+  { id: 'ev-6', key: 'tool.read', pluginEvent: 'file_read', defaultClip: 'sounds/mouse-click-sound-fx.mp3', name: 'File Inspection (Read)', trigger: 'File views, glob directory walks, grep scans', category: 'tools', defaultToneId: 'tone-10' },
+  { id: 'ev-7', key: 'tool.search', pluginEvent: 'web_search', defaultClip: 'sounds/dialup.mp3', name: 'Live Web Search', trigger: 'WebSearch or web fetch query initiated', category: 'tools', defaultToneId: 'tone-19' },
+  { id: 'ev-8', key: 'turn.complete', pluginEvent: 'done', defaultClip: 'sounds/gta-san-andreas-mission-complete.mp3', name: 'Turn Complete (Success)', trigger: 'Agent finishes turn and presents verified response', category: 'core', defaultToneId: 'tone-13' },
+  { id: 'ev-9', key: 'turn.error', pluginEvent: 'error', defaultClip: 'sounds/error.wav', name: 'Tool Execution Error', trigger: 'Tool execution fails or returns error exit code', category: 'core', defaultToneId: 'tone-27' },
+  { id: 'ev-10', key: 'turn.abort', pluginEvent: 'turn_abort', defaultClip: 'sounds/braking-car-sound-effect-drift-brake.mp3', name: 'Turn Aborted', trigger: 'User cancels or interrupts turn (Esc key)', category: 'core', defaultToneId: 'tone-24' },
+  { id: 'ev-11', key: 'git.commit', pluginEvent: 'git_commit', defaultClip: 'sounds/confetti-pop-sound-effect.mp3', name: 'Git Commit Landed', trigger: 'git commit command executed successfully', category: 'git', defaultToneId: 'tone-12' },
+  { id: 'ev-12', key: 'git.push', pluginEvent: 'git_push', defaultClip: 'sounds/punch-sound-effect-meme.mp3', name: 'Git Push Remote', trigger: 'git push commits transmitted to remote repository', category: 'git', defaultToneId: 'tone-18' },
+  { id: 'ev-13', key: 'package.install', pluginEvent: 'package_install', defaultClip: 'sounds/subway-surfers-coin-collect.mp3', name: 'Package Installation', trigger: 'npm install, pip install, or cargo add completed', category: 'tools', defaultToneId: 'tone-23' },
+  { id: 'ev-14', key: 'test.pass', pluginEvent: 'test_pass', defaultClip: 'sounds/roblox-old-winning-sound-effect.mp3', name: 'Test Suite Passed', trigger: 'Test runner exits code 0 with all assertions green', category: 'tools', defaultToneId: 'tone-28' },
+  { id: 'ev-15', key: 'test.fail', pluginEvent: 'test_fail', defaultClip: 'sounds/the-price-is-right-losing-horn.mp3', name: 'Test Suite Failed', trigger: 'Unit or integration tests fail', category: 'tools', defaultToneId: 'tone-27' },
+  { id: 'ev-16', key: 'dangerous_command', pluginEvent: 'dangerous_command', defaultClip: 'sounds/nuclear-alarm-siren.mp3', name: 'Destructive Command Guard', trigger: 'rm -rf, DROP TABLE, or force push detected', category: 'guardrails', defaultToneId: 'tone-21' },
+  { id: 'ev-17', key: 'security_alert', pluginEvent: 'security_alert', defaultClip: 'sounds/metal-gear-alert.mp3', name: 'Secret / Credential Alert', trigger: 'Touching .env files, API keys, or private certs', category: 'guardrails', defaultToneId: 'tone-21' },
+  { id: 'ev-18', key: 'subagent.spawn', pluginEvent: 'subagent_spawn', defaultClip: 'sounds/dbz-teleport.mp3', name: 'Subagent Spawned', trigger: 'Task delegation or swarm subagent fork', category: 'agent', defaultToneId: 'tone-18' },
+  { id: 'ev-19', key: 'skill.invoke', pluginEvent: 'skill_invoke', defaultClip: 'sounds/fairy-sparkle.mp3', name: 'Agent Skill Activated', trigger: 'Specialized SKILL.md capability executed', category: 'agent', defaultToneId: 'tone-14' },
+  { id: 'ev-20', key: 'plugin.install', pluginEvent: 'plugin_install', defaultClip: 'sounds/levelup.mp3', name: 'Plugin Installed', trigger: 'Marketplace plugin added or enabled', category: 'agent', defaultToneId: 'tone-20' },
+  { id: 'ev-21', key: 'permission.request', pluginEvent: 'permission_request', defaultClip: 'sounds/door-bell-sound-effect.mp3', name: 'Permission Prompt', trigger: 'Terminal asks user confirmation for command execution', category: 'guardrails', defaultToneId: 'tone-32' },
+  { id: 'ev-22', key: 'context.compact', pluginEvent: 'context_compact', defaultClip: 'sounds/mario_coin_sound.mp3', name: 'Context Memory Compacted', trigger: 'PreCompact hook or /compact command cleans memory', category: 'agent', defaultToneId: 'tone-23' },
+  { id: 'ev-23', key: 'oops', pluginEvent: 'oops', defaultClip: 'sounds/tf_nemesis.mp3', name: 'Hallucination Catch', trigger: '/oops correction command executed', category: 'agent', defaultToneId: 'tone-24' },
+  { id: 'ev-24', key: 'mcp.connect', pluginEvent: 'mcp_connect', defaultClip: 'sounds/the-bluetooth-device-its-connected-succesfull.mp3', name: 'MCP Server Connected', trigger: 'Model Context Protocol client initializes', category: 'tools', defaultToneId: 'tone-16' },
+  { id: 'ev-25', key: 'mcp.tool_call', pluginEvent: 'mcp_tool_call', defaultClip: 'sounds/magic-reveal-audio.mp3', name: 'MCP Tool Run', trigger: 'External tool executed via MCP connection', category: 'tools', defaultToneId: 'tone-15' },
+  { id: 'ev-26', key: 'tool.call', pluginEvent: 'tool_call', defaultClip: 'sounds/ring.wav', name: 'General Tool Call', trigger: 'Any other Claude Code tool invocation', category: 'tools', defaultToneId: 'tone-30' },
 ]
 
 // Web Audio API Sound Synthesizer & Player
