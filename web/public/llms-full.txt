@@ -1,0 +1,127 @@
+# Claudetones — Full Documentation for LLMs & AI Agents
+
+> Claudetones is a 100% free, MIT-licensed, open-source plugin for Claude Code (Desktop GUI and Terminal CLI) that adds real-time acoustic feedback across 26 agent lifecycle hooks, ships with 1,802 browsable audio clips, and supports shareable Custom Sound Pack Codes via Pack Studio.
+
+- **Website:** https://www.claudetones.com
+- **Pack Studio:** https://www.claudetones.com/studio
+- **GitHub:** https://github.com/parjanyaacoder/claudetones
+- **Waitlist:** https://www.claudetones.com/waitlist
+- **Contact:** https://www.claudetones.com/contact
+- **License:** MIT (100% free & open source)
+- **Author:** Parjanya Shukla (https://github.com/parjanyaacoder)
+- **Platforms:** macOS (`afplay`), Linux (`aplay`), and Windows — works across both Claude Code Desktop and Terminal CLI
+
+---
+
+## 1. Installation & Updates
+
+### Install via Claude Code Plugin Marketplace
+
+```bash
+claude plugin marketplace add parjanyaacoder/claudetones && claude plugin install claudetones
+```
+
+Or as two separate commands:
+
+```bash
+claude plugin marketplace add parjanyaacoder/claudetones
+claude plugin install claudetones@claudetones
+```
+
+### Update to the Latest Version
+
+```bash
+claude plugin marketplace update claudetones && claude plugin update claudetones@claudetones
+```
+
+> **Note:** After updating, restart any active Claude Code session so the updated hook dispatcher loads cleanly.
+
+---
+
+## 2. Slash Commands Reference
+
+Run inside Claude Code Desktop or Terminal using the namespaced command `/claudetones:claudetones` (or `/claudetones` if unnamespaced):
+
+| Command | Behavior |
+| :--- | :--- |
+| `/claudetones:claudetones` | Toggle mute on/off |
+| `/claudetones:claudetones pack <CODE>` | Fetch and apply a Custom Sound Pack from `claudetones.com/studio`. Only customized events are overridden; untouched events keep their defaults. Aliases: `use <CODE>`, `apply <CODE>`. |
+| `/claudetones:claudetones pack status` | Display the currently active custom sound pack name, code, and customized event list. |
+| `/claudetones:claudetones pack reset` | Remove custom pack overrides and restore all 26 events to default sounds. Aliases: `pack default`, `pack clear`, `pack off`. |
+| `/claudetones:claudetones mute` | Mute all hook sounds immediately and stop active playback. Alias: `off`. |
+| `/claudetones:claudetones unmute` | Unmute and resume hook sound playback. Alias: `on`. |
+| `/claudetones:claudetones pause` | Suspend sound playback and stop active playback. |
+| `/claudetones:claudetones play` | Resume sound playback (clears both paused and muted states). Alias: `resume`. |
+| `/claudetones:claudetones stop` | Immediately kill the currently playing audio process and pause playback. |
+| `/claudetones:claudetones status` | Show current playback status (Active, Paused, or Muted) and active sound pack. |
+| `/claudetones:claudetones test [event]` | Immediately audition any of the 26 event cues (defaults to `done`), honoring active pack overrides. |
+| `/claudetones:claudetones help` | Print command usage help. |
+| `/claudetones:oops` | Play the dramatic hallucination/fail sting (`tf_nemesis.mp3`) immediately, bypassing mute and pause. |
+
+---
+
+## 3. All 26 Claude Code Lifecycle Events
+
+Claudetones listens to Claude Code hooks (`SessionStart`, `UserPromptSubmit`, `PostToolUse`, `PostToolUseFailure`, `PreCompact`, `PermissionRequest`, `Stop`, etc.), classifies tool payloads intelligently, arbitrates overlapping sounds with a 250 ms debounce + priority hierarchy, and plays the mapped clip natively.
+
+| # | Plugin Event Key | Studio Key | Trigger | Priority | Default Sound Clip |
+| :-: | :--- | :--- | :--- | :-: | :--- |
+| 1 | `oops` | `oops` | `/claudetones:oops` correction command executed | 100 | `sounds/tf_nemesis.mp3` |
+| 2 | `dangerous_command` | `dangerous_command` | Destructive Bash command detected (`rm -rf`, `DROP TABLE`, `git push --force`, `kill -9`, `mkfs`, `chmod -R 777`) | 97 | `sounds/nuclear-alarm-siren.mp3` |
+| 3 | `error` | `turn.error` | Tool execution fails or returns non-zero error | 95 | `sounds/error.wav` |
+| 4 | `done` | `turn.complete` | Claude finishes its turn and presents response | 90 | `sounds/gta-san-andreas-mission-complete.mp3` |
+| 5 | `security_alert` | `security_alert` | Reading or editing sensitive files (`.env`, `credentials`, `id_rsa`, `.pem`, `secrets.*`) | 88 | `sounds/metal-gear-alert.mp3` |
+| 6 | `permission_request` | `permission.request` | Claude Code asks user confirmation to run an action | 85 | `sounds/door-bell-sound-effect.mp3` |
+| 7 | `turn_abort` | `turn.abort` | User cancels or interrupts a turn | 82 | `sounds/braking-car-sound-effect-drift-brake.mp3` |
+| 8 | `plugin_install` | `plugin.install` | `claude plugin install` or marketplace add executed | 80 | `sounds/levelup.mp3` |
+| 9 | `mcp_connect` | `mcp.connect` | `claude mcp add` or MCP server connection initialized | 75 | `sounds/the-bluetooth-device-its-connected-succesfull.mp3` |
+| 10 | `test_fail` | `test.fail` | Test runner command (`npm test`, `pytest`, `vitest`, `jest`, `cargo test`, `go test`, `bun test`) fails | 74 | `sounds/the-price-is-right-losing-horn.mp3` |
+| 11 | `test_pass` | `test.pass` | Test runner command succeeds | 72 | `sounds/roblox-old-winning-sound-effect.mp3` |
+| 12 | `git_commit` | `git.commit` | `git commit` executed via Bash tool | 70 | `sounds/confetti-pop-sound-effect.mp3` |
+| 13 | `git_push` | `git.push` | `git push` executed via Bash tool | 68 | `sounds/punch-sound-effect-meme.mp3` |
+| 14 | `session_start` | `session.start` | New Claude Code session launches | 65 | `sounds/windows-xp-startup.mp3` |
+| 15 | `package_install` | `package.install` | Package manager install (`npm install`, `yarn add`, `pnpm add`, `pip install`, `cargo add`, `brew install`, `bun add`) | 62 | `sounds/subway-surfers-coin-collect.mp3` |
+| 16 | `subagent_spawn` | `subagent.spawn` | `Task` or `Agent` subagent tool invoked | 60 | `sounds/dbz-teleport.mp3` |
+| 17 | `skill_invoke` | `skill.invoke` | `Skill` tool invoked | 55 | `sounds/fairy-sparkle.mp3` |
+| 18 | `web_search` | `tool.search` | `WebSearch` or `WebFetch` tool invoked | 52 | `sounds/dialup.mp3` |
+| 19 | `mcp_tool_call` | `mcp.tool_call` | External `mcp__*` tool executed | 50 | `sounds/magic-reveal-audio.mp3` |
+| 20 | `context_compact` | `context.compact` | Context compaction triggered | 45 | `sounds/mario_coin_sound.mp3` |
+| 21 | `long_reasoning` | `turn.ponder` | Deep architecture reasoning exceeds threshold | 40 | `sounds/timer.mp3` |
+| 22 | `reasoning` | `turn.start` | User prompt submitted and turn begins | 35 | `sounds/ring.wav` |
+| 23 | `file_edit` | `tool.edit` | `Edit`, `MultiEdit`, `Write`, or `NotebookEdit` tool called on non-sensitive files | 30 | `sounds/pro-tool-call.mp3` |
+| 24 | `terminal_command` | `tool.bash` | General `Bash` tool command executed | 25 | `sounds/keyboard-click.mp3` |
+| 25 | `file_read` | `tool.read` | `Read`, `Glob`, `Grep`, `LS`, or `View` tool called on non-sensitive files | 15 | `sounds/mouse-click-sound-fx.mp3` |
+| 26 | `tool_call` | `tool.call` | Any other Claude Code tool invocation | 10 | `sounds/ring.wav` |
+
+---
+
+## 4. Custom Sound Pack Codes (Pack Studio Workflow)
+
+Developers can create personalized or shareable sound packs without manually editing config files:
+
+1. **Browse & Audition (Step 1):** Visit https://www.claudetones.com/studio to search and filter across 1,802 sound clips (Gaming & Nostalgia, Memes & Viral, Ambient Chimes, Mechanical Keys, Sci-Fi Telemetry, Warm Synths, Organic Audio).
+2. **Map Any Subset of Events (Step 2):** Customize as few as 1 event or all 26 events. Any event left on `— Keep Default Sound —` keeps its built-in Claudetones default sound.
+3. **Generate a Shareable Pack Code (Step 3):** Enter an optional pack name and author handle, then click **Generate Pack Code** to mint a unique code (e.g. `ARCADE-7K4P`) and a copyable slash command:
+   ```text
+   /claudetones:claudetones pack ARCADE-7K4P
+   ```
+4. **Apply in Claude Code:** Running `/claudetones:claudetones pack <CODE>` downloads the pack manifest, caches any clip not already bundled in the plugin under `~/.claude/claudetones_packs/` for offline zero-latency playback, saves the active pack to `~/.claude/.claudetones_state.json`, and plays a preview.
+5. **Share or Remix:** Open `https://www.claudetones.com/studio?pack=<CODE>` to inspect or remix any published pack, or click **Download Offline (.zip)** in Step 3 for an offline bundle containing `pack.json` and all 26 mapped audio clips.
+
+---
+
+## 5. Local State & Configuration
+
+- **Shared State File:** `~/.claude/.claudetones_state.json` stores `muted`, `paused`, `activePack`, `lastPid`, `lastTime`, and `lastPriority` so both hooks and slash commands share state across Claude Code Desktop and Terminal.
+- **Downloaded Pack Clips Cache:** `~/.claude/claudetones_packs/` stores custom Studio clips not already bundled inside the plugin directory.
+- **Environment Overrides:**
+  - `CLAUDETONES_NO_AUDIO=1` — Disable audio playback (useful in CI/headless testing).
+  - `CLAUDETONES_API_URL` — Override the API base URL (defaults to `https://www.claudetones.com`).
+
+---
+
+## 6. Troubleshooting
+
+- **Slash commands didn't silence sounds after updating:** Restart your active Claude Code session so hooks reload from the latest installed plugin version (`>= 0.5.0`).
+- **Verify plugin status:** Run `/claudetones:claudetones status` or inspect `~/.claude/.claudetones_state.json`.
+- **Disable plugin completely:** Set `"claudetones@claudetones": false` under `enabledPlugins` in `~/.claude/settings.json`.

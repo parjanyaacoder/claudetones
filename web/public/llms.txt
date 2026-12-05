@@ -1,0 +1,39 @@
+# Claudetones
+
+> Free, open-source Claude Code plugin that plays acoustic sound effects and audio notifications across 26 agent lifecycle hooks in both Claude Code Desktop and Terminal CLI. Includes 1,802 built-in sound clips and a web Pack Studio for creating shareable Custom Sound Pack Codes.
+
+## Quick Install
+
+Install in one line inside your terminal:
+
+```bash
+claude plugin marketplace add parjanyaacoder/claudetones && claude plugin install claudetones
+```
+
+Update an existing installation:
+
+```bash
+claude plugin marketplace update claudetones && claude plugin update claudetones@claudetones
+```
+
+## Key Slash Commands
+
+- `/claudetones:claudetones` — Toggle mute on/off
+- `/claudetones:claudetones pack <CODE>` — Apply a custom sound pack from Pack Studio (overrides only customized events; untouched events keep defaults)
+- `/claudetones:claudetones pack status` — Show the currently active sound pack
+- `/claudetones:claudetones pack reset` — Restore all 26 events to default sounds
+- `/claudetones:claudetones mute` / `unmute` — Mute or unmute all hook sounds (aliases: `off`, `on`)
+- `/claudetones:claudetones pause` / `play` — Suspend or resume sound playback (alias: `resume`)
+- `/claudetones:claudetones stop` — Halt active audio immediately and pause
+- `/claudetones:claudetones status` — Show current mute/pause state and active sound pack
+- `/claudetones:claudetones test [event]` — Audition any of the 26 lifecycle events (e.g. `done`, `error`, `mcp_connect`, `subagent_spawn`)
+- `/claudetones:oops` — Play the dramatic fail sting immediately (bypasses mute and pause)
+
+## Pages & Resources
+
+- [Claudetones Homepage](https://www.claudetones.com/): Interactive soundboard, Desktop & Terminal simulations, install instructions, and slash command reference
+- [Pack Studio](https://www.claudetones.com/studio): Browse 1,802 clips, map custom sounds to any subset of the 26 Claude Code events, and generate a shareable Pack Code or offline `.zip`
+- [Waitlist](https://www.claudetones.com/waitlist): Sign up for early access to upcoming Claude Code tooling from the creator of Claudetones
+- [Contact](https://www.claudetones.com/contact): Send feedback, bug reports, or collaboration notes
+- [GitHub Repository](https://github.com/parjanyaacoder/claudetones): MIT-licensed source code, plugin manifest, hook dispatcher, and audio assets
+- [Full LLM Documentation](https://www.claudetones.com/llms-full.txt): Complete reference with all 26 lifecycle events, default sound mappings, Pack Code workflow, and troubleshooting

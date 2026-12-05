@@ -105,6 +105,8 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href={MATERIAL_ICONS_URL} rel="stylesheet" />
+        <link rel="alternate" type="text/markdown" href="/llms.txt" title="Claudetones LLM Summary" />
+        <link rel="alternate" type="text/markdown" href="/llms-full.txt" title="Claudetones Full LLM Documentation" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
